@@ -21,7 +21,7 @@ Está hecha con JavaScript sin librerías (solo el CSS de Bootstrap) y sin APIs 
 | Usuario | Voluntario o casa de acogida | Ver y gestionar solo sus animales |
 | Administrador | Coordinador. Es el primer usuario que se registra | Lo mismo que un usuario, y además entrar en «Usuarios» para dar o quitar el rol de administrador a otros |
 
-**Web publicada:** <!-- https://<proyecto>.vercel.app -->
+**Web publicada:** <https://huellas-protectora-zeta.vercel.app>
 
 ### La entidad
 
@@ -218,6 +218,7 @@ En los formularios hago algo parecido sin `closest`: un oyente en el `<form>` pa
 | Integración | `tests/integracion/ficha.test.js` | `ficha.html` real en happy-dom con `AlmacenFalso` y dobles de navegación, de la fecha de hoy y de la dirección (`?id`): la validación al salir y al escribir con el mensaje de cada campo (tabla «La entidad»), los condicionales y las vacunas, el envío con errores (no guarda, avisa y lleva el foco al primer error), el envío válido comparando con `toEqual` el objeto completo guardado (adoptado y no adoptado, con vacunas), sin doble envío, y la edición con `?id` sin duplicar | 58 |
 | Extremo a extremo | `e2e/sesion.spec.js` (con `e2e/ayudas.js`) | El recorrido de la sesión en Chromium: el primer usuario se registra y ve «Usuarios», cierra sesión y vuelve a entrar, contraseña incorrecta, un segundo usuario normal sin «Usuarios», acceso sin sesión y con sesión | 6 |
 | Extremo a extremo | `e2e/crud.spec.js` (con `e2e/ayudas.js`) | El recorrido del CRUD en Chromium: dar de alta un animal rellenando la ficha completa (especie, foto, estado, esterilización y vacuna) y verlo en el listado, abrirlo desde «Editar» con todos sus datos, editarlo sin duplicarlo, cancelar el borrado y borrarlo con confirmación; en cada paso se recarga la página para comprobar que lo guardado sigue ahí | 5 |
+| Extremo a extremo | `e2e/humo.spec.js` | La prueba de humo: la página de inicio responde, tiene su título «Iniciar sesión \| Huellas» y muestra el formulario de acceso (usuario, contraseña y «Entrar»). No crea datos ni depende del almacenamiento, así que se ejecuta sola, en local o contra la web publicada con `BASE_URL`: `npx playwright test e2e/humo.spec.js` | 3 |
 
 Son unitarios porque prueban módulos de datos sin DOM: reciben el almacenamiento como parámetro y se les da un `AlmacenFalso`. La función que calcula el resumen de la contraseña también se puede sustituir por un doble (`vi.fn`).
 
@@ -300,7 +301,19 @@ All matched files use Prettier code style!
      3. El camino de un cambio, con tus palabras: desde tu git push en una rama hasta que se ve en
         la web, qué se comprueba en cada paso y qué pasa si algo falla. -->
 
-**Web publicada:** <!-- https://<proyecto>.vercel.app -->
+### Vercel
+
+El proyecto de Vercel está importado desde este repositorio con la aplicación de GitHub de Vercel, en el plan gratuito (*Hobby*), así que no hace falta ningún token ni secreto.
+
+- ***Preset*: Other.** La web no usa ningún *framework*: son páginas HTML con módulos de JavaScript.
+- ***Build*: `npm run build`.** `scripts/construir.js` copia las páginas, `css/`, `js/`, `img/` y el CSS de Bootstrap de `node_modules` a `dist/`. Sin este paso faltaría Bootstrap, porque `node_modules` no está en el repositorio.
+- **Carpeta de salida: `dist`.** Es lo único que se publica: ni los tests ni la configuración llegan a la web.
+- **Protección de los despliegues desactivada** (*Vercel Authentication*). Con ella, las vistas previas piden iniciar sesión en Vercel, y Playwright no podría abrirlas para ejecutar las pruebas contra cada despliegue. El repositorio ya es público, así que no se esconde nada.
+- **Deployment Checks: `Calidad`, `Tests` y `E2E`.** Son los tres trabajos de `ci.yml`, importados como comprobaciones de GitHub. Con cada `push` a `main`, Vercel construye la versión nueva a la vez que se ejecuta el *workflow*, pero la deja en «Waiting for checks to complete» y solo la publica en el dominio de producción cuando los tres están en verde. Si uno falla, la versión queda retenida y la web sigue con la anterior. Exijo los tres porque cada uno protege una cosa distinta: el estilo y los errores del código, la lógica con su cobertura, y los recorridos de verdad en un navegador. Cuando exista `despliegue.yml` se añadirá `E2E desplegado`. Vercel reconoce cada comprobación por el nombre del trabajo: si lo cambio, hay que volver a elegirla.
+- **Asignación automática del dominio de producción activada** (viene así por defecto): cuando las comprobaciones pasan, la versión nueva pasa sola a <https://huellas-protectora-zeta.vercel.app>.
+- **Vistas previas.** Cada *pull request* tiene su propio despliegue con su dirección, y Vercel la deja en un comentario de la *pull request* (por ejemplo, en la [#73](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/73), <https://huellas-protectora-git-vercel-produccion-javi-f73d.vercel.app>). Es la web tal como quedará al fusionar, sin tocar la de producción, y como la protección está desactivada se abre en una ventana privada sin iniciar sesión.
+
+**Web publicada:** <https://huellas-protectora-zeta.vercel.app>
 
 | Evidencia | Enlace | Captura |
 |-----------|--------|---------|
@@ -428,6 +441,10 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `tests-integracion-ficha` | Test de integración de la ficha: validación, envío y edición | [#70](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/70) |
 | `validacion-grupos` | El error de un grupo de opciones se quita al elegir | [#71](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/71) |
 | `cierre-sprint-2` | Cierre del sprint 2: blog, reflexión y *tag* `v0.2` | [#72](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/72) |
+| `vercel-produccion` | Web publicada en Vercel y su configuración en el README | [#73](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/73) |
+| `prueba-humo` | Prueba de humo E2E de la página de inicio | [#74](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/74) |
+| `deployment-checks` | Deployment Checks de Vercel explicados en el README | [#75](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/75) |
+| `vistas-previas` | Vistas previas de cada pull request explicadas en el README | [#76](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/76) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
