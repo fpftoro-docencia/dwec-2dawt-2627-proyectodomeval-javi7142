@@ -18,6 +18,7 @@ import { guardarSesion } from '../datos/sesion.js';
 import { existeUsuario, registrarUsuario } from '../datos/usuarios.js';
 import { requisitosClave } from '../logica/validadores.js';
 
+/** El error del campo usuario cuando ya hay una cuenta con ese nombre. */
 const NOMBRE_OCUPADO = 'Ese usuario ya existe. Elige otro nombre.';
 
 /** El error de la repetición cuando no es igual que la contraseña. */
