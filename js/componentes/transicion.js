@@ -17,7 +17,7 @@
  * Aplica un cambio de la página con una transición, si el navegador sabe hacerla.
  *
  * El cambio se aplica siempre, ocurra lo que ocurra:
- * - si el navegador no tiene `startViewTransition` (Firefox, los tests con happy-dom), se ejecuta
+ * - si el navegador no tiene `startViewTransition` (uno antiguo, o los tests con happy-dom), se ejecuta
  *   al momento y de forma síncrona, sin transición;
  * - si empieza otra transición antes de acabar, o la página está oculta, la transición se salta,
  *   pero su cambio se ejecuta igual; solo se rechaza `ready`, y ese error se descarta para que
