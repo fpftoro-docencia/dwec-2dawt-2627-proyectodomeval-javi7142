@@ -437,6 +437,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `tests-integracion-ficha` | Test de integración de la ficha: validación, envío y edición | [#70](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/70) |
 | `validacion-grupos` | El error de un grupo de opciones se quita al elegir | [#71](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/71) |
 | `cierre-sprint-2` | Cierre del sprint 2: blog, reflexión y *tag* `v0.2` | [#72](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/72) |
+| `vercel-produccion` | Web publicada en Vercel y su configuración en el README | [#73](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/73) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
