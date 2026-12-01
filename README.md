@@ -313,6 +313,16 @@ El proyecto de Vercel está importado desde este repositorio con la aplicación 
 - **Asignación automática del dominio de producción activada** (viene así por defecto): cuando las comprobaciones pasan, la versión nueva pasa sola a <https://huellas-protectora-zeta.vercel.app>.
 - **Vistas previas.** Cada *pull request* tiene su propio despliegue con su dirección, y Vercel la deja en un comentario de la *pull request* (por ejemplo, en la [#73](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/73), <https://huellas-protectora-git-vercel-produccion-javi-f73d.vercel.app>). Es la web tal como quedará al fusionar, sin tocar la de producción, y como la protección está desactivada se abre en una ventana privada sin iniciar sesión.
 
+### Prueba de humo y Release
+
+La **prueba de humo** (`e2e/humo.spec.js`) solo comprueba que la web publicada está viva: la página de inicio responde, tiene su título y muestra el formulario de inicio de sesión. No crea datos, así que se puede lanzar contra producción sin ensuciar nada.
+
+`.github/workflows/release.yml` publica una versión al subir un *tag* que empieza por `v` (`v0.9`, `v1.0`). Tiene permiso `contents: write` porque crea la Release, y tres trabajos encadenados con `needs`, de modo que si uno falla los siguientes no se ejecutan:
+
+1. **`Comprobar`:** `npm ci`, ESLint, Prettier y `npm test` sobre el código del *tag*.
+2. **`Humo`:** instala Chromium y pasa solo la prueba de humo contra la web publicada, con `BASE_URL` igual a la dirección de producción, escrita en el *workflow* con `env` porque no es un secreto.
+3. **`Release`:** `npm run build`, comprime `dist/` en un zip con el nombre de la versión (`github.ref_name`, por ejemplo `v1.0.zip`) y crea la Release con `gh release create --generate-notes`, que escribe las notas a partir de los commits. `gh` usa el *token* que GitHub crea en cada ejecución (`GH_TOKEN: ${{ github.token }}`), así que no hay ningún secreto guardado.
+
 **Web publicada:** <https://huellas-protectora-zeta.vercel.app>
 
 | Evidencia | Enlace | Captura |
