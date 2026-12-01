@@ -446,6 +446,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `deployment-checks` | Deployment Checks de Vercel explicados en el README | [#75](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/75) |
 | `vistas-previas` | Vistas previas de cada pull request explicadas en el README | [#76](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/76) |
 | `animaciones-finales` | Transiciones de vista al filtrar, buscar, paginar y cambiar un rol | [#77](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/77) |
+| `jsdoc-modulos` | JSDoc completo en todos los módulos | [#78](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/78) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
