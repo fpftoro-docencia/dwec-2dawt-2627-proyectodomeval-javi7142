@@ -1,0 +1,46 @@
+# Pruebas contra lo desplegado: cuando Vercel termina un despliegue (vista previa de una pull request
+# o versión nueva de producción), avisa a GitHub con el evento deployment_status y aquí se pasan los
+# recorridos E2E contra esa dirección, no contra un servidor local.
+name: Despliegue
+
+on: deployment_status
+
+# Solo hace falta leer el código
+permissions:
+  contents: read
+
+jobs:
+  e2e-desplegado:
+    name: E2E desplegado
+    # Vercel también avisa cuando el despliegue empieza o falla: solo se prueba el que ha terminado bien
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código desplegado
+        uses: actions/checkout@v7
+
+      - name: Instalar Node.js 24 con la caché de npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar las dependencias exactas de package-lock.json
+        run: npm ci
+
+      - name: Instalar Chromium y las librerías que necesita
+        run: npx playwright install --with-deps chromium
+
+      # Con BASE_URL, playwright.config.js no arranca ningún servidor: prueba la web desplegada
+      - name: Pasar las pruebas de extremo a extremo contra el despliegue
+        run: npm run e2e
+        env:
+          BASE_URL: ${{ github.event.deployment_status.environment_url }}
+
+      - name: Subir el informe de Playwright si algo ha fallado
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-desplegado
+          path: playwright-report/
+          if-no-files-found: ignore
