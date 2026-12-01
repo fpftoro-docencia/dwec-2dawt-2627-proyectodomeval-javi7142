@@ -323,6 +323,8 @@ La **prueba de humo** (`e2e/humo.spec.js`) solo comprueba que la web publicada e
 2. **`Humo`:** instala Chromium y pasa solo la prueba de humo contra la web publicada, con `BASE_URL` igual a la dirección de producción, escrita en el *workflow* con `env` porque no es un secreto.
 3. **`Release`:** `npm run build`, comprime `dist/` en un zip con el nombre de la versión (`github.ref_name`, por ejemplo `v1.0.zip`) y crea la Release con `gh release create --generate-notes`, que escribe las notas a partir de los commits. `gh` usa el *token* que GitHub crea en cada ejecución (`GH_TOKEN: ${{ github.token }}`), así que no hay ningún secreto guardado.
 
+Lo probé con el *tag* intermedio `v0.9`: los tres trabajos pasaron y la [Release `v0.9`](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/releases/tag/v0.9) tiene `v0.9.zip` (unos 2,7 MB) con solo lo que se publica: las cinco páginas, `css/`, `js/`, `img/` y el CSS de Bootstrap, sin tests ni configuración. Sus notas enumeran las *pull requests* fusionadas desde la versión anterior.
+
 **Web publicada:** <https://huellas-protectora-zeta.vercel.app>
 
 | Evidencia | Enlace | Captura |
