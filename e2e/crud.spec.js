@@ -85,6 +85,9 @@ test.describe('CRUD de animales', () => {
     await darDeAlta(page);
     await tarjetaDe(page, nombre).getByRole('link', { name: 'Editar' }).click();
     await expect(page).toHaveURL(/ficha\.html\?id=/);
+    // Antes de escribir, se espera a que la ficha se rellene con lo guardado: en la web desplegada
+    // los módulos tardan más en cargar y, si se escribe antes, el relleno pisa lo escrito
+    await expect(page.getByRole('textbox', { name: 'Nombre *', exact: true })).toHaveValue(nombre);
 
     await escribir(page.getByRole('textbox', { name: 'Nombre *', exact: true }), 'Thor Grande');
     await escribir(page.getByLabel('Peso en kilos *'), '13.4');
