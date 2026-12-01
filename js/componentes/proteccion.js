@@ -45,6 +45,11 @@ export function protegerPagina(sesion, { almacenSesion, navegar, soloAdministrad
  * @param {Storage} opciones.almacenSesion Donde está la sesión (`sessionStorage`).
  * @param {function(string): void} opciones.navegar Cómo ir a otra página.
  * @listens click
+ * @example
+ * iniciarCierreSesion(document.querySelector('#cerrar-sesion'), {
+ *   almacenSesion: sessionStorage,
+ *   navegar: (pagina) => location.replace(pagina),
+ * });
  */
 export function iniciarCierreSesion(boton, { almacenSesion, navegar }) {
   boton.addEventListener('click', () => {

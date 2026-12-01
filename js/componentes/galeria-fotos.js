@@ -67,6 +67,7 @@ export function pintarGaleria(elementos, especie, elegida = null) {
  * las vuelve a pintar cada vez que cambia (con la primera foto marcada).
  * @param {ElementosGaleria} elementos Los elementos de la ficha.
  * @returns {void}
+ * @listens change
  * @example
  * iniciarGaleriaFotos({ especie, bloque, galeria, plantilla, ayuda });
  */

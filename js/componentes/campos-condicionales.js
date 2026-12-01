@@ -34,6 +34,8 @@ export function mostrarCondicional(bloque, visible) {
  * Pone cada bloque condicional como corresponde a lo marcado ahora en el formulario.
  * @param {HTMLFormElement} formulario El formulario `#formulario-animal`.
  * @param {BloquesCondicionales} bloques
+ * @example
+ * actualizarCondicionales(formulario, { esterilizacion, adopcion });
  */
 export function actualizarCondicionales(formulario, bloques) {
   mostrarCondicional(bloques.esterilizacion, formulario.elements.esterilizado.checked);

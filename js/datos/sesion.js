@@ -66,6 +66,9 @@ export function leerSesion(almacen) {
 /**
  * Borra la sesión (cerrar sesión). Si no había ninguna, no hace nada.
  * @param {Storage} almacen
+ * @example
+ * borrarSesion(sessionStorage);
+ * leerSesion(sessionStorage); // null
  */
 export function borrarSesion(almacen) {
   almacen.removeItem(CLAVE_SESION);
