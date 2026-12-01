@@ -17,6 +17,7 @@ import { iniciarAtajoBusqueda } from '../componentes/atajo-busqueda.js';
 import { abrirPerfil, iniciarPerfil } from '../componentes/perfil-animal.js';
 import { iniciarCierreSesion, protegerPagina } from '../componentes/proteccion.js';
 import { crearTarjeta, ESPECIES } from '../componentes/tarjeta-animal.js';
+import { conTransicion } from '../componentes/transicion.js';
 import { borrarAnimal, buscarAnimal, leerAnimales } from '../datos/animales.js';
 import { buscarFoto } from '../datos/fotos.js';
 import { leerSesion } from '../datos/sesion.js';
@@ -76,7 +77,14 @@ const TEXTOS_VACIO = Object.freeze({
  * con un solo oyente en su contenedor. El filtro activo se marca con `aria-pressed` y se combina
  * con el buscador; al cambiarlo se vuelve a la página 1. Cada botón muestra en `[data-estadistica]`
  * cuántos animales hay de ese estado, sin tener en cuenta la búsqueda, y las tres cifras suman el
- * total. Todo se pinta de una vez y de forma síncrona, así que se pueden pulsar muy deprisa.
+ * total.
+ *
+ * Buscar, filtrar, limpiar y cambiar de página se pintan con una transición (`conTransicion`): el
+ * estado (texto, filtro y página) cambia al momento y el pintado va dentro de la transición, que en
+ * los navegadores con `startViewTransition` se ejecuta un poco después. Si se pulsa muy deprisa,
+ * la transición anterior se salta, pero cada pintado se hace igual y el último manda. «Limpiar»
+ * mueve el foco al buscador dentro de ese mismo cambio, porque antes de pintar el botón aún está.
+ * El borrado y el primer pintado, en cambio, no llevan transición.
  *
  * Los botones de cada tarjeta se atienden con un solo oyente en la lista (delegación con
  * `closest`). La foto (`[data-accion="ver"]`) abre el perfil lateral `#perfil` con los datos del
@@ -294,7 +302,7 @@ export function iniciarListado(documento, { almacenSesion, almacenAnimales, nave
     debounce(() => {
       textoBuscado = buscador.value;
       paginaActual = 1;
-      pintar();
+      conTransicion(documento, pintar);
     }, ESPERA_BUSCADOR),
   );
 
@@ -304,7 +312,7 @@ export function iniciarListado(documento, { almacenSesion, almacenAnimales, nave
     if (boton) {
       filtroActual = boton.dataset.filtro;
       paginaActual = 1;
-      pintar();
+      conTransicion(documento, pintar);
     }
   });
 
@@ -313,16 +321,18 @@ export function iniciarListado(documento, { almacenSesion, almacenAnimales, nave
     textoBuscado = '';
     filtroActual = FILTRO_TODOS;
     paginaActual = 1;
-    pintar();
-    // El botón desaparece al volver a haber resultados: el foco pasa al buscador
-    buscador.focus();
+    conTransicion(documento, () => {
+      pintar();
+      // El botón desaparece al volver a haber resultados: el foco pasa al buscador
+      buscador.focus();
+    });
   });
 
   iniciarAtajoBusqueda(documento, buscador);
 
   iniciarControles(controles, (pagina) => {
     paginaActual = pagina;
-    pintar();
+    conTransicion(documento, pintar);
   });
   pintar();
 }

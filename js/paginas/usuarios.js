@@ -17,6 +17,7 @@ import { iniciarControles, pintarControles } from '../componentes/controles-pagi
 import { iniciarAtajoBusqueda } from '../componentes/atajo-busqueda.js';
 import { crearFilaUsuario } from '../componentes/fila-usuario.js';
 import { iniciarCierreSesion, protegerPagina } from '../componentes/proteccion.js';
+import { conTransicion } from '../componentes/transicion.js';
 import { guardarSesion, leerSesion, ROLES } from '../datos/sesion.js';
 import { cambiarRol, leerUsuarios, normalizarNombre, rolDeUsuario } from '../datos/usuarios.js';
 import { debounce, filtrarPorTexto, textoContador } from '../logica/busqueda.js';
@@ -52,6 +53,11 @@ const CAMPOS_BUSQUEDA = ['usuario', 'correo'];
  * vuelve al botón de esa persona. **Siempre queda al menos un administrador:** tu propio botón
  * está desactivado (con una nota que lo explica) y, además, `cambiarRol` no le quita el rol al
  * último que queda.
+ *
+ * Buscar, limpiar, cambiar de página y cambiar un rol se pintan con una transición
+ * (`conTransicion`), que en los navegadores con `startViewTransition` ejecuta el cambio un poco
+ * después. Por eso el foco y el aviso del cambio de rol van dentro del mismo cambio que el pintado:
+ * si no, el botón nuevo todavía no existiría y el foco se perdería.
  *
  * El rol que vale es el guardado en la lista de usuarios, no la copia de la sesión: al entrar y
  * antes de cada cambio se pone la sesión al día. Si otro administrador te ha quitado el rol (en
@@ -154,27 +160,33 @@ export function iniciarUsuarios(documento, { almacenSesion, almacenUsuarios, nav
         ? ROLES.usuario
         : ROLES.administrador;
     if (!cambiarRol(almacenUsuarios, nombre, rolNuevo)) {
-      // Se vuelve a pintar por si la lista guardada ha cambiado desde que se abrió la página
-      pintar();
-      lanzarAviso(
-        lista,
-        `No se ha podido cambiar el rol de ${nombre}: siempre debe quedar al menos un administrador.`,
-        'danger',
-      );
+      conTransicion(documento, () => {
+        // Se vuelve a pintar por si la lista guardada ha cambiado desde que se abrió la página
+        pintar();
+        lanzarAviso(
+          lista,
+          `No se ha podido cambiar el rol de ${nombre}: siempre debe quedar al menos un administrador.`,
+          'danger',
+        );
+      });
       return;
     }
-    pintar();
-    // La chapa se ha creado de nuevo: el foco vuelve al botón de la misma persona
-    const fila = [...lista.querySelectorAll('.voluntario')].find(
-      (elemento) => elemento.dataset.usuario === nombre,
-    );
-    fila?.querySelector('[data-accion="cambiar-rol"]').focus();
-    lanzarAviso(
-      lista,
-      rolNuevo === ROLES.administrador
-        ? `Has dado el rol de administrador a ${nombre}.`
-        : `Has quitado el rol de administrador a ${nombre}.`,
-    );
+    // El rol ya está guardado; lo que depende de las chapas nuevas (el foco y el aviso) va dentro
+    // del cambio, porque con la transición el pintado no ocurre hasta el siguiente fotograma
+    conTransicion(documento, () => {
+      pintar();
+      // La chapa se ha creado de nuevo: el foco vuelve al botón de la misma persona
+      const fila = [...lista.querySelectorAll('.voluntario')].find(
+        (elemento) => elemento.dataset.usuario === nombre,
+      );
+      fila?.querySelector('[data-accion="cambiar-rol"]').focus();
+      lanzarAviso(
+        lista,
+        rolNuevo === ROLES.administrador
+          ? `Has dado el rol de administrador a ${nombre}.`
+          : `Has quitado el rol de administrador a ${nombre}.`,
+      );
+    });
   }
 
   // Un solo oyente para los botones de todas las chapas (delegación con `closest`)
@@ -191,7 +203,7 @@ export function iniciarUsuarios(documento, { almacenSesion, almacenUsuarios, nav
     debounce(() => {
       textoBuscado = buscador.value;
       paginaActual = 1;
-      pintar();
+      conTransicion(documento, pintar);
     }, ESPERA_BUSCADOR),
   );
 
@@ -199,16 +211,18 @@ export function iniciarUsuarios(documento, { almacenSesion, almacenUsuarios, nav
     buscador.value = '';
     textoBuscado = '';
     paginaActual = 1;
-    pintar();
-    // El botón desaparece al volver a haber resultados: el foco pasa al buscador
-    buscador.focus();
+    conTransicion(documento, () => {
+      pintar();
+      // El botón desaparece al volver a haber resultados: el foco pasa al buscador
+      buscador.focus();
+    });
   });
 
   iniciarAtajoBusqueda(documento, buscador);
 
   iniciarControles(controles, (pagina) => {
     paginaActual = pagina;
-    pintar();
+    conTransicion(documento, pintar);
   });
   pintar();
 }
