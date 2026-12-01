@@ -60,6 +60,8 @@ export function normalizarNombre(nombre) {
  * lista tiene elementos estropeados, los descarta y devuelve los que están bien.
  * @param {Storage} almacen `localStorage` o un `AlmacenFalso`.
  * @returns {Usuario[]}
+ * @example
+ * leerUsuarios(localStorage); // [{ usuario: 'lola', correo: 'lola@ejemplo.org', rol: 'administrador', … }]
  */
 export function leerUsuarios(almacen) {
   try {
@@ -184,6 +186,9 @@ export function cambiarRol(almacen, nombre, rol) {
  * @param {function(string): Promise<string>} [resumir] Calcula el resumen; por defecto, `resumirClave`.
  * @returns {Promise<{ usuario: string, rol: string } | null>} El usuario y su rol, o `null` si el
  *   usuario no existe o la contraseña no coincide.
+ * @example
+ * await comprobarCredenciales(localStorage, 'Lola', 'Huellas123'); // { usuario: 'lola', rol: 'administrador' }
+ * await comprobarCredenciales(localStorage, 'lola', 'otra'); // null
  */
 export async function comprobarCredenciales(almacen, nombre, clave, resumir = resumirClave) {
   const encontrado = buscarUsuario(almacen, nombre);

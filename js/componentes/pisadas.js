@@ -1,6 +1,14 @@
-// Rastro de pisadas: el puntero deja huellas que se desvanecen al pasar por la portada.
-// La posición no se calcula: el contenedor es una rejilla de casillas invisibles y la casilla por la
-// que pasa el puntero recibe una clase. Así el JavaScript no escribe ningún estilo.
+/**
+ * Rastro de pisadas: el puntero deja huellas que se desvanecen al pasar por la portada. La posición
+ * no se calcula: el contenedor es una rejilla de casillas invisibles y la casilla por la que pasa el
+ * puntero recibe una clase. Así el JavaScript no escribe ningún estilo.
+ *
+ * Necesita del HTML: un contenedor vacío `#pisadas` con la clase `pisadas` (y `aria-hidden="true"`,
+ * porque es decoración). Las casillas son `span.pisada` y las marcadas llevan `pisada--marcada`, que
+ * el CSS anima.
+ *
+ * @module componentes/pisadas
+ */
 
 /** Casillas de la rejilla: de sobra para cubrir una pantalla grande. El CSS recorta las que sobran. */
 const CASILLAS = 700;
@@ -10,6 +18,8 @@ const CASILLAS = 700;
  * @param {HTMLElement} contenedor Elemento vacío con la clase `pisadas`.
  * @listens pointerover
  * @listens animationend
+ * @example
+ * iniciarPisadas(document.querySelector('#pisadas'));
  */
 export function iniciarPisadas(contenedor) {
   const casillas = document.createDocumentFragment();

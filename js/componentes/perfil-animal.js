@@ -136,6 +136,8 @@ export function rellenarPerfil(perfil, animal) {
  * Rellena el perfil con los datos de un animal y lo abre como diálogo modal.
  * @param {HTMLDialogElement} perfil El `<dialog id="perfil">`.
  * @param {module:datos/animales~Animal} animal El animal que se muestra.
+ * @example
+ * abrirPerfil(document.querySelector('#perfil'), animal);
  */
 export function abrirPerfil(perfil, animal) {
   rellenarPerfil(perfil, animal);
