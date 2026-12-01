@@ -311,6 +311,7 @@ El proyecto de Vercel está importado desde este repositorio con la aplicación 
 - **Protección de los despliegues desactivada** (*Vercel Authentication*). Con ella, las vistas previas piden iniciar sesión en Vercel, y Playwright no podría abrirlas para ejecutar las pruebas contra cada despliegue. El repositorio ya es público, así que no se esconde nada.
 - **Deployment Checks: `Calidad`, `Tests` y `E2E`.** Son los tres trabajos de `ci.yml`, importados como comprobaciones de GitHub. Con cada `push` a `main`, Vercel construye la versión nueva a la vez que se ejecuta el *workflow*, pero la deja en «Waiting for checks to complete» y solo la publica en el dominio de producción cuando los tres están en verde. Si uno falla, la versión queda retenida y la web sigue con la anterior. Exijo los tres porque cada uno protege una cosa distinta: el estilo y los errores del código, la lógica con su cobertura, y los recorridos de verdad en un navegador. Cuando exista `despliegue.yml` se añadirá `E2E desplegado`. Vercel reconoce cada comprobación por el nombre del trabajo: si lo cambio, hay que volver a elegirla.
 - **Asignación automática del dominio de producción activada** (viene así por defecto): cuando las comprobaciones pasan, la versión nueva pasa sola a <https://huellas-protectora-zeta.vercel.app>.
+- **Vistas previas.** Cada *pull request* tiene su propio despliegue con su dirección, y Vercel la deja en un comentario de la *pull request* (por ejemplo, en la [#73](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/73), <https://huellas-protectora-git-vercel-produccion-javi-f73d.vercel.app>). Es la web tal como quedará al fusionar, sin tocar la de producción, y como la protección está desactivada se abre en una ventana privada sin iniciar sesión.
 
 **Web publicada:** <https://huellas-protectora-zeta.vercel.app>
 
@@ -443,6 +444,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `vercel-produccion` | Web publicada en Vercel y su configuración en el README | [#73](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/73) |
 | `prueba-humo` | Prueba de humo E2E de la página de inicio | [#74](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/74) |
 | `deployment-checks` | Deployment Checks de Vercel explicados en el README | [#75](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/75) |
+| `vistas-previas` | Vistas previas de cada pull request explicadas en el README | [#76](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/76) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
