@@ -21,7 +21,7 @@ Está hecha con JavaScript sin librerías (solo el CSS de Bootstrap) y sin APIs 
 | Usuario | Voluntario o casa de acogida | Ver y gestionar solo sus animales |
 | Administrador | Coordinador. Es el primer usuario que se registra | Lo mismo que un usuario, y además entrar en «Usuarios» para dar o quitar el rol de administrador a otros |
 
-**Web publicada:** <!-- https://<proyecto>.vercel.app -->
+**Web publicada:** <https://huellas-protectora-zeta.vercel.app>
 
 ### La entidad
 
@@ -300,7 +300,16 @@ All matched files use Prettier code style!
      3. El camino de un cambio, con tus palabras: desde tu git push en una rama hasta que se ve en
         la web, qué se comprueba en cada paso y qué pasa si algo falla. -->
 
-**Web publicada:** <!-- https://<proyecto>.vercel.app -->
+### Vercel
+
+El proyecto de Vercel está importado desde este repositorio con la aplicación de GitHub de Vercel, en el plan gratuito (*Hobby*), así que no hace falta ningún token ni secreto.
+
+- ***Preset*: Other.** La web no usa ningún *framework*: son páginas HTML con módulos de JavaScript.
+- ***Build*: `npm run build`.** `scripts/construir.js` copia las páginas, `css/`, `js/`, `img/` y el CSS de Bootstrap de `node_modules` a `dist/`. Sin este paso faltaría Bootstrap, porque `node_modules` no está en el repositorio.
+- **Carpeta de salida: `dist`.** Es lo único que se publica: ni los tests ni la configuración llegan a la web.
+- **Protección de los despliegues desactivada** (*Vercel Authentication*). Con ella, las vistas previas piden iniciar sesión en Vercel, y Playwright no podría abrirlas para ejecutar las pruebas contra cada despliegue. El repositorio ya es público, así que no se esconde nada.
+
+**Web publicada:** <https://huellas-protectora-zeta.vercel.app>
 
 | Evidencia | Enlace | Captura |
 |-----------|--------|---------|
