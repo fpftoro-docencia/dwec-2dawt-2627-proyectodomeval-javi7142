@@ -3065,4 +3065,12 @@ input[type='number']::-webkit-inner-spin-button {
   .portada__animal {
     animation: none;
   }
+
+  /* El `*` de arriba no llega a los pseudoelementos de las transiciones de vista: sin esto, el
+     fundido del listado y el movimiento de cada tarjeta durarían lo mismo con movimiento reducido */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
 }
