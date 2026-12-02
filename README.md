@@ -301,9 +301,33 @@ Todos los módulos de `js/` empiezan con un comentario `@module` que dice para q
 
 ## Cómo ejecutarlo
 
-<!-- Cómo abrir el proyecto en el Dev Container y ver la web, y cómo pasar los tests, la cobertura,
-     las pruebas de extremo a extremo, ESLint y Prettier, generar la documentación y preparar la web
-     publicable (`npm run build`). -->
+### En el Dev Container
+
+1. Clona el repositorio y ábrelo en VS Code (con Docker en marcha y la extensión *Dev Containers*).
+2. Elige **«Reopen in Container»** (o «Reabrir en el contenedor»). La primera vez construye la imagen de `.devcontainer/Dockerfile`: Node.js 24 sobre Debian 12, con Chromium para Playwright ya instalado. Al crearse, el contenedor ejecuta `npm install`.
+3. Cada vez que VS Code se conecta, el contenedor arranca `npx serve@14.2.6 --no-clipboard --listen 3901 .` y VS Code abre la web en **<http://localhost:3901>**.
+
+La web tiene que abrirse en `localhost` (o con HTTPS): el registro y el inicio de sesión calculan el resumen de la contraseña con `crypto.subtle`, que el navegador solo deja usar en un contexto seguro. Y siempre en el mismo puerto: el navegador guarda `localStorage` por dirección y puerto, así que las cuentas creadas en `localhost:3901` no se ven en `localhost:3902`. Para que VS Code no cambie de puerto sin avisar si el 3901 está ocupado, en mi configuración de usuario de VS Code tengo `"remote.portsAttributes": { "3901": { "requireLocalPort": true } }`.
+
+**Sin Docker:** con Node.js 24, `npm ci` en la carpeta del proyecto y `npx serve@14.2.6 --listen 3901 .` para ver la web.
+
+### Las órdenes
+
+Todas se ejecutan en la terminal del Dev Container, en la carpeta del proyecto. Son las mismas que usa el *workflow* de GitHub.
+
+| Orden | Qué hace |
+|-------|----------|
+| `npm test` | Pasa los tests unitarios (`tests/unitarios/`) y de integración (`tests/integracion/`) con Vitest y happy-dom |
+| `npm run coverage` | Lo mismo, midiendo la cobertura de las funciones puras. Escribe el resumen en la terminal y el informe en `coverage/index.html`, y falla si las líneas cubiertas bajan del 90 % |
+| `npm run e2e` | Pasa las pruebas de extremo a extremo de `e2e/` con Playwright en Chromium. Si no hay nada en el puerto 3901, arranca `serve` él solo; si ya está la web del Dev Container, la usa |
+| `BASE_URL=https://huellas-protectora-zeta.vercel.app npx playwright test e2e/humo.spec.js` | La prueba de humo contra la web publicada: con `BASE_URL`, Playwright no arranca ningún servidor y prueba esa dirección |
+| `npm run lint` | Revisa el código con ESLint y sus reglas propias |
+| `npm run format:check` | Comprueba con Prettier que el código está formateado (no cambia nada) |
+| `npm run format` | Formatea el código con Prettier |
+| `npm run docs` | Genera la documentación del JSDoc en `docs/` (se abre con `docs/index.html`) |
+| `npm run build` | Prepara la web publicable en `dist/`: las páginas, `css/`, `js/`, `img/` y el CSS de Bootstrap. Es lo que ejecuta Vercel |
+
+Antes de subir una rama paso `npm run format:check`, `npm run lint`, `npm test`, `npm run coverage`, `npm run e2e`, `npm run docs` y `npm run build`, y ninguna debe dar errores.
 
 ## Almacenamiento y sesión
 
