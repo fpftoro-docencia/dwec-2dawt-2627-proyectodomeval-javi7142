@@ -498,6 +498,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `e2e-desplegado` | Workflow despliegue.yml: E2E contra cada despliegue de Vercel | [#81](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/81) |
 | `evidencia-pr` | Evidencia: pull request con vista previa y E2E desplegado | [#82](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/82) |
 | `camino-de-un-cambio` | El camino de un cambio, desde la rama hasta la web publicada | [#83](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/83) |
+| `e2e-desplegado-produccion` | E2E desplegado antes de publicar en producción (vercel.deployment.ready) | [#84](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/84) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
