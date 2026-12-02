@@ -317,11 +317,14 @@ El proyecto de Vercel está importado desde este repositorio con la aplicación 
 
 Que las pruebas pasen con `serve` en el *workflow* no garantiza que la web desplegada funcione: puede faltar un fichero en `dist/` o una ruta puede comportarse distinto. Por eso `.github/workflows/despliegue.yml` vuelve a pasar los recorridos E2E contra cada despliegue de Vercel:
 
-- **Cuándo:** con el evento `deployment_status`, que Vercel envía a GitHub cuando un despliegue (la vista previa de una *pull request* o la versión nueva de producción) cambia de estado. En Vercel hay que tener activado «`deployment_status` Events» (Settings → Git).
+- **Cuándo, en una *pull request*:** con el evento `deployment_status`, que Vercel envía a GitHub cuando termina la vista previa. En Vercel hay que tener activado «`deployment_status` Events» (Settings → Git). Así `E2E desplegado` aparece entre las comprobaciones de la *pull request*.
+- **Cuándo, en `main`:** con el evento `repository_dispatch` de tipo `vercel.deployment.ready`, que Vercel envía cuando la versión de producción está construida pero todavía sin publicar. Solo se prueba si `client_payload.environment` es `production`; la dirección llega en `client_payload.url` y el commit desplegado en `client_payload.git.sha`, que es el que se descarga.
 - **Un trabajo, `E2E desplegado`**, que solo se ejecuta si el despliegue ha terminado bien: `if: github.event.deployment_status.state == 'success'`.
 - **Pasos:** descarga el código, instala Node.js 24, `npm ci`, Chromium y `npm run e2e` con `BASE_URL` igual a la dirección de ese despliegue (`github.event.deployment_status.environment_url`). Con `BASE_URL`, `playwright.config.js` no arranca ningún servidor local. Si algo falla, sube el informe de Playwright.
 
 La primera vez que se ejecutó, contra la vista previa de su propia rama, encontró un fallo que en local nunca salía: la prueba de editar un animal escribía el nombre nuevo antes de que la ficha terminara de rellenarse con lo guardado, porque en la web desplegada los módulos tardan algo más en llegar, y el relleno pisaba lo escrito. La prueba ahora espera a que el campo tenga el nombre guardado antes de escribir. Es justo el tipo de diferencia entre local y desplegado que este *workflow* sirve para encontrar.
+
+Al principio solo usaba `deployment_status`, como pide el enunciado, y al añadir `E2E desplegado` a los Deployment Checks la versión de producción se quedó en «Waiting for checks to complete» sin salir de ahí. Mirando las horas de los avisos lo entendí: Vercel solo envía `deployment_status` con `success` de producción **después** de publicar, y no publicaba hasta que pasara `E2E desplegado`, así que cada uno esperaba al otro. La documentación de los Deployment Checks de Vercel lo explica: para probar antes de publicar hay que usar `vercel.deployment.ready`. Por eso el *workflow* escucha los dos avisos, cada uno para su caso, con el mismo trabajo `E2E desplegado`.
 
 ### Prueba de humo y Release
 
