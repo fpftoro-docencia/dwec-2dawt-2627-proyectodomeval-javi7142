@@ -107,3 +107,42 @@ Lo mismo hice en la página de usuarios con el botón de cambiar el rol.
 **Buscar sin tildes.** Quería que «leon» encontrara a «León». `normalize('NFD')` separa cada letra de su tilde (la «ó» pasa a ser una «o» más una marca aparte) y `/\p{M}/gu` borra esas marcas. Lo que no esperaba es que la ñ también se separa en «n» más una virgulilla, así que «nino» encuentra «niño». Lo dejé así a propósito, porque en un buscador es más útil encontrar de más que no encontrar.
 
 **Probar el tiempo sin esperar.** El buscador espera 250 ms desde la última tecla antes de filtrar (*debounce*). Un test que esperara de verdad sería lento y poco fiable. Con `vi.useFakeTimers()` el tiempo lo muevo yo: el test avanza 249 ms y comprueba que todavía no ha filtrado, y luego 1 ms más y comprueba que sí. Si alguien cambia ese tiempo en el código, el test falla.
+
+## 02/12/2026 · Sprint 3 · Una web que se esperaba a sí misma, pruebas que iban demasiado rápido y una versión rota a propósito
+
+### Dificultades y cómo las resolví
+
+**La vista previa pedía iniciar sesión en Vercel.** Después de importar el repositorio en Vercel, la web de producción funcionaba, pero la vista previa de mi rama redirigía a `vercel.com/sso-api`. Era la protección de los despliegues (*Vercel Authentication*), que viene activada. Con ella, nadie sin cuenta en mi equipo de Vercel puede abrir las vistas previas, y tampoco Playwright, que es justo quien las tiene que probar. La desactivé en Settings → Deployment Protection y comprobé la vista previa sin sesión antes de documentarlo.
+
+**`despliegue.yml` no se ejecutaba nunca.** Escribí el *workflow* con `on: deployment_status`, como pide el enunciado, y no pasaba nada: GitHub no tenía ningún despliegue registrado. Vercel ponía su marca «Vercel ✓» en los commits, así que la conexión funcionaba, pero no enviaba el evento. En Settings → Git hay un interruptor, «`deployment_status` Events», que estaba apagado. Al activarlo, el *workflow* se ejecutó por primera vez.
+
+**Producción se quedó esperando para siempre.** Al añadir `E2E desplegado` a los Deployment Checks de Vercel, la versión nueva de `main` se quedó en «Waiting for checks to complete» y no salía de ahí. Comparé las horas de los avisos de varios commits y vi el problema: Vercel envía `deployment_status` de producción **después** de publicar, y no publicaba hasta que pasara `E2E desplegado`. Cada uno esperaba al otro. La documentación de los Deployment Checks de Vercel lo explica: para probar antes de publicar hay que usar el evento `repository_dispatch` de tipo `vercel.deployment.ready`, que llega cuando la versión está construida y antes de las comprobaciones (y que también hay que activar en Settings → Git). Ahora `despliegue.yml` escucha los dos avisos, cada uno para su caso:
+
+```yaml
+on:
+  deployment_status:
+  repository_dispatch:
+    types: ['vercel.deployment.ready']
+```
+
+Con `deployment_status` prueba las vistas previas de las *pull requests*, y con `vercel.deployment.ready` prueba la versión de producción antes de publicarla. Mientras tanto la web no se rompió: siguió con la versión anterior, que es justo lo que tienen que garantizar las comprobaciones.
+
+**Las pruebas iban más rápido que la web desplegada.** La primera vez que `E2E desplegado` se ejecutó contra una vista previa, falló una prueba que en local nunca fallaba: al editar un animal, el nombre nuevo no se guardaba. En la web desplegada los módulos tardan un poco más en llegar, y la prueba escribía «Thor Grande» antes de que la ficha terminara de rellenarse con lo guardado, así que el relleno lo pisaba. Días después pasó lo mismo al dar de alta: la prueba rellenaba la ficha antes de que el JavaScript la preparase y no se guardaba. En los dos casos el arreglo fue en la prueba, esperando una señal de que la página está lista antes de escribir:
+
+```js
+await expect(page.locator('#ingreso')).toHaveAttribute('max', /^\d{4}-\d{2}-\d{2}$/);
+```
+
+Aprendí que una prueba que pasa en local puede estar dando por hecho que todo carga al instante, y que para eso sirve probar contra lo desplegado.
+
+**Una *pull request* se fusionó antes de que arrancara la integración continua.** Cierro cada tarjeta con un guion que espera a que la CI esté en verde antes de fusionar. Un día GitHub Actions iba lento, las comprobaciones de Vercel llegaron antes que las de mi *workflow*, y el guion, que solo esperaba a que hubiera «alguna» comprobación, vio todo en verde y fusionó. El código estaba bien y `main` pasó después, pero había incumplido mi propia Definición de Hecho. Cambié el guion para que espere a que aparezcan `Calidad`, `Tests`, `E2E` y `E2E desplegado` por su nombre.
+
+**Romper `main` a propósito.** Para la evidencia de la versión retenida cambié en una prueba E2E el saludo esperado, «Hola de nuevo», por «Hola otra vez», y lo fusioné sabiendo que fallaría. Vercel dejó esa versión como «Checks Failed · Production Staged» y la web siguió con la anterior. Al deshacerlo me equivoqué con `git revert`: el primer commit que encontré con ese mensaje era el *merge* de la *pull request*, y `git revert` de un *merge* pide `-m` para saber qué padre conservar. Lo hice sobre el commit que cambiaba la prueba.
+
+### Problemas conceptuales
+
+**`startViewTransition` ejecuta el cambio más tarde.** Al añadir las transiciones al listado y a usuarios tuve que cambiar de sitio el código del foco. `document.startViewTransition(cambio)` hace una foto de la página y ejecuta `cambio` en el siguiente fotograma, no al llamarla. Tras cambiar un rol, el foco vuelve al botón de esa persona, pero ese botón se crea al repintar: si el código que lo enfoca va justo después de la llamada, el botón todavía no existe y el foco se pierde. Lo que depende de la página ya pintada (el foco, el aviso) tiene que ir dentro del propio cambio.
+
+**`opacity` engaña a la auditoría de contraste.** En la cartilla, los datos se suavizaban con `opacity`, y axe daba un contraste imposible (1,08:1) porque calcula el color mezclado con lo que hay detrás. Con un color translúcido (`rgb(255 255 255 / 0.85)` en vez de `opacity: 0.85`) se ve igual y el contraste se mide bien. En cambio, el rojo de error sobre el azul de la huella sí fallaba de verdad (2,64:1) y axe no lo veía porque el fondo es un degradado: lo encontré midiendo sobre una captura.
+
+**Qué se prueba en cada sitio.** Al final hay tres capas que vigilan cosas distintas: la integración continua prueba el código en una máquina limpia, `E2E desplegado` prueba lo que Vercel ha construido y la prueba de humo de `release.yml` comprueba que la web publicada está viva antes de crear la Release. Ninguna sustituye a las otras.
