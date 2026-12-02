@@ -309,9 +309,22 @@ El proyecto de Vercel está importado desde este repositorio con la aplicación 
 - ***Build*: `npm run build`.** `scripts/construir.js` copia las páginas, `css/`, `js/`, `img/` y el CSS de Bootstrap de `node_modules` a `dist/`. Sin este paso faltaría Bootstrap, porque `node_modules` no está en el repositorio.
 - **Carpeta de salida: `dist`.** Es lo único que se publica: ni los tests ni la configuración llegan a la web.
 - **Protección de los despliegues desactivada** (*Vercel Authentication*). Con ella, las vistas previas piden iniciar sesión en Vercel, y Playwright no podría abrirlas para ejecutar las pruebas contra cada despliegue. El repositorio ya es público, así que no se esconde nada.
-- **Deployment Checks: `Calidad`, `Tests` y `E2E`.** Son los tres trabajos de `ci.yml`, importados como comprobaciones de GitHub. Con cada `push` a `main`, Vercel construye la versión nueva a la vez que se ejecuta el *workflow*, pero la deja en «Waiting for checks to complete» y solo la publica en el dominio de producción cuando los tres están en verde. Si uno falla, la versión queda retenida y la web sigue con la anterior. Exijo los tres porque cada uno protege una cosa distinta: el estilo y los errores del código, la lógica con su cobertura, y los recorridos de verdad en un navegador. Cuando exista `despliegue.yml` se añadirá `E2E desplegado`. Vercel reconoce cada comprobación por el nombre del trabajo: si lo cambio, hay que volver a elegirla.
+- **Deployment Checks: `Calidad`, `Tests`, `E2E` y `E2E desplegado`.** Los tres primeros son los trabajos de `ci.yml` y el cuarto el de `despliegue.yml`, todos importados como comprobaciones de GitHub. Con cada `push` a `main`, Vercel construye la versión nueva a la vez que se ejecuta el *workflow*, pero la deja en «Waiting for checks to complete» y solo la publica en el dominio de producción cuando todos están en verde. Si uno falla, la versión queda retenida y la web sigue con la anterior. Exijo los cuatro porque cada uno protege una cosa distinta: el estilo y los errores del código, la lógica con su cobertura, los recorridos de verdad en un navegador y que la versión ya construida por Vercel funciona antes de publicarla. Vercel reconoce cada comprobación por el nombre del trabajo: si lo cambio, hay que volver a elegirla.
 - **Asignación automática del dominio de producción activada** (viene así por defecto): cuando las comprobaciones pasan, la versión nueva pasa sola a <https://huellas-protectora-zeta.vercel.app>.
 - **Vistas previas.** Cada *pull request* tiene su propio despliegue con su dirección, y Vercel la deja en un comentario de la *pull request* (por ejemplo, en la [#73](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/73), <https://huellas-protectora-git-vercel-produccion-javi-f73d.vercel.app>). Es la web tal como quedará al fusionar, sin tocar la de producción, y como la protección está desactivada se abre en una ventana privada sin iniciar sesión.
+
+### Pruebas contra lo desplegado
+
+Que las pruebas pasen con `serve` en el *workflow* no garantiza que la web desplegada funcione: puede faltar un fichero en `dist/` o una ruta puede comportarse distinto. Por eso `.github/workflows/despliegue.yml` vuelve a pasar los recorridos E2E contra cada despliegue de Vercel:
+
+- **Cuándo, en una *pull request*:** con el evento `deployment_status`, que Vercel envía a GitHub cuando termina la vista previa. En Vercel hay que tener activado «`deployment_status` Events» (Settings → Git). Así `E2E desplegado` aparece entre las comprobaciones de la *pull request*.
+- **Cuándo, en `main`:** con el evento `repository_dispatch` de tipo `vercel.deployment.ready`, que Vercel envía cuando la versión de producción está construida pero todavía sin publicar. Solo se prueba si `client_payload.environment` es `production`; la dirección llega en `client_payload.url` y el commit desplegado en `client_payload.git.sha`, que es el que se descarga.
+- **Un trabajo, `E2E desplegado`**, que solo se ejecuta si el despliegue ha terminado bien: `if: github.event.deployment_status.state == 'success'`.
+- **Pasos:** descarga el código, instala Node.js 24, `npm ci`, Chromium y `npm run e2e` con `BASE_URL` igual a la dirección de ese despliegue (`github.event.deployment_status.environment_url`). Con `BASE_URL`, `playwright.config.js` no arranca ningún servidor local. Si algo falla, sube el informe de Playwright.
+
+La primera vez que se ejecutó, contra la vista previa de su propia rama, encontró un fallo que en local nunca salía: la prueba de editar un animal escribía el nombre nuevo antes de que la ficha terminara de rellenarse con lo guardado, porque en la web desplegada los módulos tardan algo más en llegar, y el relleno pisaba lo escrito. La prueba ahora espera a que el campo tenga el nombre guardado antes de escribir. Es justo el tipo de diferencia entre local y desplegado que este *workflow* sirve para encontrar.
+
+Al principio solo usaba `deployment_status`, como pide el enunciado, y al añadir `E2E desplegado` a los Deployment Checks la versión de producción se quedó en «Waiting for checks to complete» sin salir de ahí. Mirando las horas de los avisos lo entendí: Vercel solo envía `deployment_status` con `success` de producción **después** de publicar, y no publicaba hasta que pasara `E2E desplegado`, así que cada uno esperaba al otro. La documentación de los Deployment Checks de Vercel lo explica: para probar antes de publicar hay que usar `vercel.deployment.ready`. Por eso el *workflow* escucha los dos avisos, cada uno para su caso, con el mismo trabajo `E2E desplegado`.
 
 ### Prueba de humo y Release
 
@@ -323,13 +336,36 @@ La **prueba de humo** (`e2e/humo.spec.js`) solo comprueba que la web publicada e
 2. **`Humo`:** instala Chromium y pasa solo la prueba de humo contra la web publicada, con `BASE_URL` igual a la dirección de producción, escrita en el *workflow* con `env` porque no es un secreto.
 3. **`Release`:** `npm run build`, comprime `dist/` en un zip con el nombre de la versión (`github.ref_name`, por ejemplo `v1.0.zip`) y crea la Release con `gh release create --generate-notes`, que escribe las notas a partir de los commits. `gh` usa el *token* que GitHub crea en cada ejecución (`GH_TOKEN: ${{ github.token }}`), así que no hay ningún secreto guardado.
 
+Lo probé con el *tag* intermedio `v0.9`: los tres trabajos pasaron y la [Release `v0.9`](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/releases/tag/v0.9) tiene `v0.9.zip` (unos 2,7 MB) con solo lo que se publica: las cinco páginas, `css/`, `js/`, `img/` y el CSS de Bootstrap, sin tests ni configuración. Sus notas enumeran las *pull requests* fusionadas desde la versión anterior.
+
+### El camino de un cambio
+
+Así llega un cambio desde mi ordenador hasta <https://huellas-protectora-zeta.vercel.app>:
+
+1. **Trabajo en una rama propia** (una por tarjeta de Trello), con commits pequeños, y antes de subirla paso la Definición de Hecho en el contenedor: formato, ESLint, tests, cobertura, documentación, *build* y E2E.
+2. **`git push` y *pull request* contra `main`.** A partir de aquí pasan dos cosas a la vez:
+   - **Integración continua** (`ci.yml`): `Calidad` (ESLint y Prettier) → `Tests` (Vitest con cobertura y su umbral del 90 %) → `E2E` (Playwright contra la web servida con `serve` en la máquina de GitHub). Van encadenados: si falla uno, los siguientes no se ejecutan.
+   - **Vercel construye la vista previa** de la rama con `npm run build` y deja su dirección en un comentario de la *pull request*. Cuando termina, avisa a GitHub con `deployment_status` y `despliegue.yml` pasa los mismos recorridos E2E contra esa vista previa (`E2E desplegado`). Así se prueba lo que de verdad se va a publicar, no solo lo que funciona en local.
+3. **Primera decisión: ¿todo en verde en la *pull request*?**
+   - **No:** no se fusiona. Miro qué ha fallado (el registro del trabajo, o el informe de Playwright que se sube como artefacto), lo corrijo en la misma rama, vuelvo a subirlo y se repite todo desde el paso 2. `main` no se entera.
+   - **Sí:** reviso la vista previa en el navegador y fusiono con *merge*.
+4. **El cambio llega a `main`.** Otra vez dos cosas a la vez: la integración continua se ejecuta sobre `main`, y Vercel construye la versión de producción, que todavía **no** se publica: se queda en «Waiting for checks to complete». Cuando está construida, `E2E desplegado` se ejecuta también contra esa versión.
+5. **Segunda decisión: ¿todo en verde en `main`?** Los Deployment Checks de Vercel exigen `Calidad`, `Tests`, `E2E` y `E2E desplegado`.
+   - **Sí:** Vercel asigna esa versión al dominio de producción y el cambio ya se ve en la web.
+   - **No:** Vercel retiene la versión y la web sigue con la anterior, así que quien la usa no nota nada. El fallo se arregla con otra rama y otra *pull request*, y la versión buena se publica cuando todo vuelve a verde.
+6. **Cuando quiero publicar una versión** (por ejemplo `v1.0`), subo un *tag*: `release.yml` comprueba el código, pasa la prueba de humo contra la web publicada y crea la Release con el zip de `dist/`.
+
+En resumen: nada se fusiona sin pasar las comprobaciones de la *pull request*, y nada se publica sin pasar las de `main`.
+
 **Web publicada:** <https://huellas-protectora-zeta.vercel.app>
 
 | Evidencia | Enlace | Captura |
 |-----------|--------|---------|
-| *Pull request* con su vista previa y `E2E desplegado` | <!-- enlace a la pull request --> | `img/pr-comprobaciones.png` |
+| *Pull request* con su vista previa y `E2E desplegado` | [#81](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/81), vista previa <https://huellas-protectora-git-e2e-desplegado-javi-f73d.vercel.app> | [`img/pr-comprobaciones.png`](img/pr-comprobaciones.png) |
 | Versión retenida por Vercel | <!-- enlace a la ejecución en rojo --> | `img/vercel-retenido.png` |
 | Release `v1.0` | <!-- enlace a la Release --> | — |
+
+![Comprobaciones de la pull request 81: E2E desplegado, Calidad, Tests, E2E y los dos de Vercel en verde, con el comentario de Vercel que enlaza la vista previa](img/pr-comprobaciones.png)
 
 <!-- Qué rompiste a propósito para la versión retenida, qué viste en Vercel y cómo comprobaste que la
      web seguía con la versión anterior. -->
@@ -458,6 +494,11 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `animaciones-finales` | Transiciones de vista al filtrar, buscar, paginar y cambiar un rol | [#77](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/77) |
 | `jsdoc-modulos` | JSDoc completo en todos los módulos | [#78](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/78) |
 | `workflow-release` | Workflow release.yml: comprobar, humo y Release con el zip | [#79](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/79) |
+| `release-v09` | Prueba de la Release con el tag v0.9 | [#80](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/80) |
+| `e2e-desplegado` | Workflow despliegue.yml: E2E contra cada despliegue de Vercel | [#81](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/81) |
+| `evidencia-pr` | Evidencia: pull request con vista previa y E2E desplegado | [#82](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/82) |
+| `camino-de-un-cambio` | El camino de un cambio, desde la rama hasta la web publicada | [#83](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/83) |
+| `e2e-desplegado-produccion` | E2E desplegado antes de publicar en producción (vercel.deployment.ready) | [#84](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/84) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
