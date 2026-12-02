@@ -371,17 +371,110 @@ Es una simulación: no hay servidor, y todo lo que decide quién eres y qué pue
 
 ## Funcionalidad y formularios
 
-<!-- Una subsección por parte de la aplicación (sesión y registro, listado y paginación, ficha,
-     zona de administración): qué hace y cómo lo has resuelto. Incluye:
-     - cómo lees los datos (FormData: get, getAll), cómo creas y numeras el grupo dinámico, cómo
-       funciona el campo condicional, qué atributos pones desde el código y cómo rellenas el
-       formulario al editar;
-     - la validación: cuándo validas cada campo, de dónde salen los mensajes (validity,
-       setCustomValidity y tus validadores), qué haces para que los errores sean accesibles y cómo
-       evitas el doble envío;
-     - las expresiones regulares: tabla con cada una, en qué validador está, qué acepta (un ejemplo)
-       y qué significan sus partes y sus flags; qué parte de la validación hace la expresión y qué
-       parte el código. -->
+### Sesión y registro
+
+**Registro (`registro.html`, `js/paginas/registro.js`).** Mientras se escribe la contraseña, un oyente de `input` en `#clave` llama a `requisitosClave(clave)`, que devuelve `{ longitud, minuscula, mayuscula, cifra }` con `true` o `false`, y marca cada `li[data-requisito]` con `data-cumple="true"` o `"false"`. El CSS pone la huella en los que se cumplen y enciende un dedo de la huella del formulario por cada uno: el código no escribe estilos. Al enviar sin errores, `registrarUsuario` comprueba que el nombre no esté ocupado (sin distinguir mayúsculas), calcula el resumen de la contraseña con `resumirClave` (es asíncrono: `await`) y guarda el usuario; si es el primero, con el rol de administrador. Después guarda la sesión, deja el aviso «Te has registrado, …» para la página siguiente y va al listado.
+
+**Inicio de sesión (`index.html`, `js/paginas/index.js`).** Si ya hay sesión, `iniciarAcceso` va directamente al listado. Si no, al enviar, `comprobarCredenciales` busca al usuario y compara el resumen de lo escrito con el guardado. Si no coincide, avisa «El usuario o la contraseña no son correctos.» (sin decir cuál de los dos falla), vacía la contraseña y le da el foco. Si coincide, guarda la sesión, deja el aviso «Hola de nuevo, …» y va al listado con `location.replace`, para que «Atrás» no vuelva al formulario.
+
+### Listado y paginación
+
+**El listado (`listado.html`, `js/paginas/listado.js`).** Cada vez que algo cambia, `pintar()` hace siempre lo mismo, en este orden: lee los animales del usuario, deja los que coinciden con el buscador (`filtrarPorTexto`, por nombre, especie y microchip, sin mayúsculas ni tildes) y con el filtro de estado (`filtrarPorEstado`), y le pide a `paginar(encontrados, paginaActual, 6)` los de la página. Con lo que devuelve:
+
+- crea las tarjetas copiando el `<template id="plantilla-animal">` (`plantilla.content.cloneNode(true)`), las rellena con `textContent` y atributos (`data-estado`, `data-fondo`, `data-lado`, `data-vacunas`, el `href` de «Editar» con `URLSearchParams`) y las pone todas a la vez con `lista.replaceChildren(...)`;
+- vuelve a crear los controles con `pintarControles`: «Anterior», un botón por página y «Siguiente», con `data-pagina`, `disabled` en los extremos y `aria-current="page"` en la actual. Con una sola página se ocultan con `hidden`;
+- escribe el contador («3 animales», de todas las páginas), las cifras de cada filtro, el saludo y el aviso de los animales sin vacunas.
+
+**La página va en la dirección.** Al empezar, `leerPagina(location.search)` lee `?pagina=` con `URLSearchParams`; al pintar, `escribirPagina` la escribe ya corregida y `history.replaceState` cambia la dirección sin recargar ni llenar el historial. Así, al recargar sigues en la misma página, y `?pagina=99` o `?pagina=abc` enseñan la última o la primera, porque `paginar` corrige cualquier número a una página que existe.
+
+**Buscador, filtros y perfil.** El buscador espera 250 ms sin teclear (`debounce`) y vuelve a la página 1; la tecla `/` lleva el foco a él. Los cuatro filtros son botones con `aria-pressed`. La foto de cada tarjeta abre el perfil en un `<dialog>` con `showModal()`, y «Borrar» abre otro `<dialog>` de confirmación: solo si su `returnValue` es `confirmar` se borra, se repinta y se avisa. Buscar, filtrar y cambiar de página se pintan dentro de `document.startViewTransition` cuando el navegador lo tiene (`conTransicion`).
+
+### Ficha
+
+**Lectura con `FormData`.** Al guardar, `normalizarAnimal(new FormData(formulario))` convierte lo escrito en el objeto `Animal`:
+
+- `datos.get('nombre')`, `datos.get('peso')`… devuelven el valor de cada campo por su `name`, o `null` si el campo no se envía. Con eso se quitan los espacios de los lados (`trim`), el peso pasa a número (`Number`) y la casilla a `true` o `false` (`datos.get('esterilizado') !== null`).
+- Las vacunas se leen con **`getAll`**: todas las filas tienen campos con el mismo `name`, así que `datos.getAll('vacunaTipo')` y `datos.getAll('vacunaFecha')` devuelven dos listas en el orden de la ficha, y se juntan por su posición en `{ tipo, fecha }`.
+- Los datos del adoptante se juntan en `adopcion` solo si el estado es «Adoptado»; si no, `adopcion` vale `null`.
+
+La cartilla también lee el formulario con `FormData` cada vez que cambia algo, y cuenta los datos obligatorios que faltan para su barra `<progress>`.
+
+**Grupo dinámico de vacunas (`js/componentes/grupo-vacunas.js`).** «Añadir vacuna» copia el `<template id="plantilla-vacuna">`, que no lleva `id` porque se copia varias veces. Al copiarlo, `crearFilaVacuna(plantilla, numero)` pone `id="vacuna-tipo-2"` y `id="vacuna-fecha-2"`, enlaza cada etiqueta con `htmlFor` y cada campo con su caja de error con `aria-describedby="error-vacuna-tipo-2"`. El número sale de un contador, `siguiente`, que solo sube: si se quita la fila 2 y se añade otra, la nueva es la 4. Así nunca se repite un `id`, aunque se quiten filas del medio. Con 3 filas, «Añadir vacuna» se desactiva (`disabled`) y el texto `#contador-vacunas` dice «3 de 3 vacunas». Cada fila se quita con su botón (un solo oyente en el grupo, con `closest`) y, al añadir o quitar, el grupo lanza el evento `cambio-vacunas` para que la cartilla se entere.
+
+**Campos condicionales (`js/componentes/campos-condicionales.js`).** La fecha de esterilización depende de la casilla «Está esterilizado» y los datos del adoptante, del estado «Adoptado». Un oyente de `change` en el formulario llama a `mostrarCondicional(bloque, visible)`, que pone `hidden` en el bloque y `disabled` en sus campos. Un campo desactivado no se valida (`willValidate` es `false`) y `FormData` no lo lee, así que lo escrito en un bloque oculto no se guarda; pero tampoco se borra, y al volver a marcar la opción aparece con lo que tenía.
+
+**Atributos que pone el código.** El HTML lleva `required`, `minlength`, `maxlength`, `min`, `max`, `step` y `pattern` fijos. Lo que depende del momento lo pone el JavaScript:
+
+- `max` con la fecha de hoy (`fechaDeHoy()`, en la hora del equipo) en la fecha de ingreso, la de esterilización y la de cada vacuna, porque no pueden ser futuras;
+- `id`, `htmlFor` y `aria-describedby` de cada vacuna;
+- `disabled` y `hidden` de los condicionales, de la galería de fotos sin especie y de «Añadir vacuna»;
+- `data-fondo` y `data-lado` de las fotos de la galería y de la cartilla;
+- `noValidate = true` en el formulario, `aria-invalid` en los campos con error y `aria-busy` mientras se guarda.
+
+**Editar.** `ficha.html?id=…` lee el `id` con `new URLSearchParams(location.search).get('id')` y busca el animal con `buscarAnimal` entre los del usuario; si no lo encuentra, vuelve al listado con un aviso de error. Si lo encuentra, cambia el título y rellena el formulario: `rellenarFicha` pone `value` y `checked` en cada campo (dar valor a `campos.sexo.value` marca el botón de opción que lo tiene), `pintarGaleria` pinta las fotos de su especie con la suya marcada y `vacunas.anadir(vacuna)` crea una fila por vacuna. Como cambiar un valor desde el código no lanza `input` ni `change`, después se llama a mano a `actualizarCondicionales()` y `actualizarCartilla()`. Al guardar, `editarAnimal` sustituye los datos y conserva el `id`, así que no se duplica.
+
+### Zona de administración
+
+`usuarios.html` (`js/paginas/usuarios.js`) solo deja entrar a administradores (ver «Almacenamiento y sesión»). Pinta a cada usuario como una chapa copiada de `<template id="plantilla-usuario">`, con `data-rol` para el color. Usa los mismos módulos que el listado para buscar (por usuario y correo), paginar de seis en seis con `?pagina=` en la dirección y el atajo `/`: no tiene código propio de búsqueda ni de paginación.
+
+El botón de cada chapa da o quita el rol de administrador, con un solo oyente en la lista. Tu propio botón está desactivado y su nota explica por qué (`aria-describedby`); `cambiarRol` tampoco le quita el rol al último administrador. Después de cambiar un rol se repinta, el foco vuelve al botón de esa persona y se avisa.
+
+### La validación
+
+La hace un único componente, `js/componentes/validacion-formulario.js`, que usan los tres formularios: `iniciarValidacion(formulario, { reglasExtra, mensajes, alEnviar })`.
+
+**Cuándo se valida cada campo.**
+
+1. **Al salir de él por primera vez** (`blur`, escuchado en captura en el formulario). Así el error no salta mientras se escribe por primera vez.
+2. **Desde entonces, con cada cambio** (`input`): el error desaparece en cuanto se corrige. También se vuelven a mirar los campos tocados que dependen de este (si cambias la contraseña, la repetición; si cambias el ingreso, las fechas de esterilización y de las vacunas).
+3. **Al enviar** (`submit`): `validarTodo()` valida todos los campos, sin pararse en el primero, y los da por tocados.
+
+**De dónde sale cada mensaje.** `calcularMensaje(campo)` mira, en este orden:
+
+1. `campo.setCustomValidity('')` para empezar limpio; si el campo está desactivado (`!campo.willValidate`), no hay error.
+2. Si está vacío y es obligatorio (`validity.valueMissing`), el texto propio de la página para ese campo («Escribe el nombre del animal.», en `MENSAJES_FICHA` o `MENSAJES_REGISTRO`) o uno general.
+3. El validador de su `data-validar` en el objeto `validadores` (`validadores.dni('12345678A')` → «La letra no corresponde al número del DNI.»).
+4. La regla extra de la página, si la tiene (`'repetir-clave'`, `fechaEsterilizacion`, `vacunaFecha`).
+5. Lo que el navegador ya ha visto en `validity` gracias a los atributos del HTML: `typeMismatch`, `badInput`, `rangeUnderflow`, `rangeOverflow`, `tooShort`, `tooLong`, `patternMismatch` y `stepMismatch`, con el texto propio de la página o uno general («El valor máximo es 100.»).
+
+El mensaje que sale se escribe en la caja de error del campo y se pasa a `campo.setCustomValidity(mensaje)`. Así `formulario.checkValidity()` y `campo.validity.valid` dicen lo mismo que se ve en la pantalla. Los formularios llevan `novalidate`, así que el navegador no saca sus globos: todos los textos están en español y dicen cómo corregirlo.
+
+**Errores accesibles.**
+
+- Cada campo apunta a su caja `.invalid-feedback` con `aria-describedby`, así que un lector de pantalla lee el error al llegar al campo. En los grupos de opciones (sexo, estado, foto) el `aria-describedby` está en el `<fieldset>`.
+- El campo con error lleva `aria-invalid="true"` además de la clase `is-invalid` de Bootstrap: el error no se dice solo con el color.
+- Al enviar con errores, el aviso «Revisa los campos marcados en rojo.» sale en `#avisos` (`role="status"`, `aria-live="polite"`) y **el foco va al primer campo con error** (`formulario.querySelector('[aria-invalid="true"]').focus()`).
+- El botón de enviar nunca se desactiva por los errores: se puede pulsar y te dice qué falta.
+
+**Sin doble envío.** En acceso, registro y ficha, la función que guarda empieza con `if (enviando) return;` y pone `enviando = true`, desactiva el botón y marca el formulario con `aria-busy="true"`. Un segundo clic o un Intro mientras se calcula el resumen de la contraseña (que es asíncrono) o mientras se guarda no hace nada. Si el acceso falla, se quita la marca para poder volver a intentarlo.
+
+### Expresiones regulares
+
+Están en `js/logica/validadores.js` (salvo las tres últimas filas). Todas llevan `^` al principio y `$` al final: la regla tiene que cumplirla el texto **entero**, no solo un trozo.
+
+| Expresión | Dónde | Acepta (inventado) | Qué significan sus partes |
+|-----------|-------|--------------------|---------------------------|
+| `/^\p{L}[\p{L}\d_.-]{2,19}$/u` | `validarUsuario` | `lola_23` | `\p{L}`: una letra de cualquier idioma (también `ñ` o `á`). Después, de 2 a 19 (`{2,19}`) letras, cifras (`\d`), `_`, `.` o `-`. En total, de 3 a 20 caracteres. La bandera **`u`** (Unicode) es la que hace que funcione `\p{L}` |
+| `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` | `validarCorreo` | `lola@ejemplo.org` | `[^\s@]+`: uno o más caracteres que no son espacio ni `@`. Después una `@`, otro trozo, un punto (`\.`, escapado porque `.` solo significa «cualquier carácter») y otro trozo |
+| `/^\p{L}[\p{L} '-]{1,29}$/u` | `validarNombre` (animal y adoptante) | `Toñi d'Ávila` | Empieza por una letra y sigue con 1 a 29 letras, espacios, apóstrofos o guiones: de 2 a 30 caracteres. Bandera `u` por `\p{L}` |
+| `/^\d{15}$/` | `validarMicrochip` (y `pattern="\d{15}"` en el HTML) | `941000024681357` | Exactamente 15 cifras |
+| `/^[679]\d{8}$/` | `validarTelefono` | `612345678` | Un 6, un 7 o un 9 (`[679]`) y 8 cifras más |
+| `/^\d{8}[A-Z]$/` | `validarDni` | `12345678Z` | 8 cifras y una letra mayúscula |
+| `/^.{8,}$/u` | `requisitosClave`: longitud | `Huellas123` | 8 caracteres o más, sin máximo (`{8,}`). Con `u`, una letra con tilde o un emoji cuentan como un carácter |
+| `/\p{Ll}/u` | `requisitosClave`: minúscula | `huellas` | Una letra minúscula de cualquier idioma. Sin `^` ni `$`: basta con que haya una en cualquier sitio |
+| `/\p{Lu}/u` | `requisitosClave`: mayúscula | `Huellas` | Una letra mayúscula (`Ñ` también) |
+| `/\d/` | `requisitosClave`: cifra | `clave1` | Una cifra en cualquier sitio |
+| `/\p{M}/gu` | `normalizarTexto` (`logica/busqueda.js`) | — | Las marcas sueltas (tildes y diéresis) que deja `normalize('NFD')`. La bandera **`g`** hace que `replace` las quite todas, no solo la primera |
+| `/^(\d{4})-(\d{2})-(\d{2})$/` | `fechaCorta` (`logica/fechas.js`) | `2026-10-13` | Una fecha `AAAA-MM-DD`; los paréntesis guardan año, mes y día para escribirla como `13/10/2026` |
+| `/^[0-9a-f]{64}$/` | `esUsuario` (`datos/usuarios.js`) | — | Un resumen SHA-256: 64 caracteres hexadecimales. Sirve para descartar usuarios estropeados al leer |
+
+**Qué hace la expresión y qué hace el código.** La expresión solo comprueba la **forma** del texto. Lo demás lo hace el código:
+
+- **Los espacios de los lados** los quita el validador con `trim()` antes de probar la expresión, y también `normalizarAnimal` antes de guardar.
+- **El campo vacío** no es asunto del validador (devuelve `''`): lo comprueba `required` en el HTML, con su propio mensaje.
+- **La letra del DNI:** la expresión solo dice que hay 8 cifras y una letra. `letraDni(numero)` calcula la que toca con `'TRWAGMYFPDXBNJZSQVHLCKE'[Number(numero) % 23]` y `validarDni` la compara: `12345678Z` vale y `12345678A` tiene la forma bien pero la letra mal.
+- **La contraseña** no es una expresión, sino cuatro, una por requisito: así se puede marcar cada uno por separado mientras se escribe, y `validarClave` exige que se cumplan los cuatro (`every(Boolean)`).
+- **Lo que depende de otro dato** tampoco es una expresión: que el usuario no esté ocupado (`existeUsuario`), que las contraseñas coincidan y que una fecha no sea futura ni anterior al ingreso (las fechas `AAAA-MM-DD` se comparan como texto).
 
 ## Eventos
 
