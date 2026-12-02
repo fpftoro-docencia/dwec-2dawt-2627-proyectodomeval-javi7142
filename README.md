@@ -511,6 +511,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `revision-visual` | Revisión visual final frente a la demo y auditoría de accesibilidad | [#85](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/85) |
 | `version-retenida` | Rompe a propósito una prueba E2E para ver la versión retenida (fusionada en rojo) | [#86](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/86) |
 | `deshace-version-retenida` | Deshace la rotura y todo vuelve a verde | [#87](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/87) |
+| `evidencia-retenida` | Evidencia: versión retenida por Vercel | [#88](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/88) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
