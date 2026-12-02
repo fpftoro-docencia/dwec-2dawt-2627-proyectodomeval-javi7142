@@ -34,12 +34,12 @@ La entidad es el **animal** que el voluntario tiene a su cargo. La ficha (`ficha
 | Foto | Galería de botones de opción con fotos (`foto`, en `#galeria-fotos`) | Sí | Una de las fotos de su especie; la galería se activa al elegir la especie | «Elige una foto.» | `foto`: el nombre del archivo de `img/fotos/` sin la extensión (`perro-1`) |
 | Estado | Botones de opción (`estado`; empieza en «En acogida») | Sí | `acogida`, `disponible` o `adoptado` | «Elige el estado.» | `estado` |
 | Esterilizado | Casilla (`#esterilizado`) | No | — | — | `esterilizado`, `true` o `false` |
-| **Fecha de esterilización** (campo condicional: solo si la casilla está marcada) | Fecha (`#fecha-esterilizacion`) | Sí, si está esterilizado | No futura y no anterior al ingreso | «La esterilización no puede ser futura ni anterior al ingreso.» | `fechaEsterilizacion`, o `null` si no está esterilizado |
+| **Fecha de esterilización** (campo condicional: solo si la casilla está marcada) | Fecha (`#fecha-esterilizacion`) | Sí, si está esterilizado | No futura (sí puede ser anterior al ingreso: hay animales que llegan ya esterilizados) | «La esterilización no puede ser una fecha futura.» | `fechaEsterilizacion`, o `null` si no está esterilizado |
 | **Adoptante: nombre** (campo condicional: solo si el estado es «Adoptado») | Texto (`#adoptante-nombre`) | Sí, si está adoptado | El mismo validador que el nombre (`data-validar="nombre"`) | «Escribe el nombre del adoptante.» si falta; si no cumple la regla, el mismo mensaje que el nombre | `adopcion.nombre` |
 | **Adoptante: DNI** (campo condicional) | Texto (`#adoptante-dni`) | Sí, si está adoptado | Expresión regular `^\d{8}[A-Z]$` **y** letra de control (abajo) | «El DNI tiene 8 cifras y una letra, como 12345678Z.» / «La letra no corresponde al número del DNI.» | `adopcion.dni` |
 | **Adoptante: teléfono** (campo condicional) | Teléfono (`#adoptante-telefono`) | No | Expresión regular `^[679]\d{8}$` | «El teléfono tiene 9 cifras y empieza por 6, 7 o 9.» | `adopcion.telefono`, o `null` si se deja vacío |
 | **Vacunas** (grupo dinámico, de **0 a 3**): tipo | Lista desplegable (`vacunaTipo`, desde `#plantilla-vacuna`) | Sí, en cada vacuna | `rabia`, `polivalente`, `triple-felina`, `leucemia-felina`, `mixomatosis` u `otra` | «Elige la vacuna.» | `vacunas[i].tipo` |
-| **Vacunas** (grupo dinámico, de **0 a 3**): fecha | Fecha (`vacunaFecha`, desde `#plantilla-vacuna`) | Sí, en cada vacuna | No futura y no anterior al ingreso | «La fecha de la vacuna no puede ser futura ni anterior al ingreso.» | `vacunas[i].fecha` |
+| **Vacunas** (grupo dinámico, de **0 a 3**): fecha | Fecha (`vacunaFecha`, desde `#plantilla-vacuna`) | Sí, en cada vacuna | No futura (sí puede ser anterior al ingreso: hay animales que llegan ya vacunados) | «La fecha de la vacuna no puede ser futura.» | `vacunas[i].fecha` |
 
 Además, cada animal tiene un `id` único, que pone el módulo de datos al darlo de alta, y `adopcion` vale `null` si el estado no es «Adoptado». Las fechas se guardan como las da el campo de fecha (`AAAA-MM-DD`). Si falta un campo obligatorio, el mensaje dice qué hay que escribir o elegir («Escribe la fecha de ingreso.», «Elige el sexo.»); los textos de cada campo están en `MENSAJES_FICHA` de `js/paginas/ficha.js`.
 
@@ -426,7 +426,7 @@ La hace un único componente, `js/componentes/validacion-formulario.js`, que usa
 **Cuándo se valida cada campo.**
 
 1. **Al salir de él por primera vez** (`blur`, escuchado en captura en el formulario). Así el error no salta mientras se escribe por primera vez.
-2. **Desde entonces, con cada cambio** (`input`): el error desaparece en cuanto se corrige. También se vuelven a mirar los campos tocados que dependen de este (si cambias la contraseña, la repetición; si cambias el ingreso, las fechas de esterilización y de las vacunas).
+2. **Desde entonces, con cada cambio** (`input`): el error desaparece en cuanto se corrige. También se vuelven a mirar los campos tocados que dependen de este (si cambias la contraseña, se vuelve a mirar su repetición).
 3. **Al enviar** (`submit`): `validarTodo()` valida todos los campos, sin pararse en el primero, y los da por tocados.
 
 **De dónde sale cada mensaje.** `calcularMensaje(campo)` mira, en este orden:
@@ -474,7 +474,7 @@ Están en `js/logica/validadores.js` (salvo las tres últimas filas). Todas llev
 - **El campo vacío** no es asunto del validador (devuelve `''`): lo comprueba `required` en el HTML, con su propio mensaje.
 - **La letra del DNI:** la expresión solo dice que hay 8 cifras y una letra. `letraDni(numero)` calcula la que toca con `'TRWAGMYFPDXBNJZSQVHLCKE'[Number(numero) % 23]` y `validarDni` la compara: `12345678Z` vale y `12345678A` tiene la forma bien pero la letra mal.
 - **La contraseña** no es una expresión, sino cuatro, una por requisito: así se puede marcar cada uno por separado mientras se escribe, y `validarClave` exige que se cumplan los cuatro (`every(Boolean)`).
-- **Lo que depende de otro dato** tampoco es una expresión: que el usuario no esté ocupado (`existeUsuario`), que las contraseñas coincidan y que una fecha no sea futura ni anterior al ingreso (las fechas `AAAA-MM-DD` se comparan como texto).
+- **Lo que depende de otro dato** tampoco es una expresión: que el usuario no esté ocupado (`existeUsuario`), que las contraseñas coincidan y que una fecha no sea futura (las fechas `AAAA-MM-DD` se comparan como texto).
 
 ## Eventos
 
@@ -730,16 +730,16 @@ All matched files use Prettier code style!
 **Cómo lo reproduje.** Usé el depurador de Chromium, el mismo de la pestaña *Sources* de las DevTools, pero manejado desde un script de Playwright con el protocolo de las DevTools (`page.context().newCDPSession(page)`), para poder repetirlo igual cada vez:
 
 1. **Red lenta**, como la de una web desplegada lejos: `Network.emulateNetworkConditions` con 600 ms de espera por petición (lo que hace la opción *Throttling* de la pestaña *Network*).
-2. **Un punto de ruptura** en `js/paginas/ficha.js`, en la línea 218, `rellenarFicha(formulario, editado);`, con `Debugger.setBreakpointByUrl` (como hacer clic en el número de la línea en *Sources*).
+2. **Un punto de ruptura** en `js/paginas/ficha.js`, en la línea 213 (218 cuando lo hice, antes de quitar la regla de las fechas anteriores al ingreso), `rellenarFicha(formulario, editado);`, con `Debugger.setBreakpointByUrl` (como hacer clic en el número de la línea en *Sources*).
 3. Abrí `ficha.html?id=a1` de un animal guardado llamado «Thor» e hice lo mismo que la prueba antigua: escribir «Thor Grande» en cuanto el campo aparece.
 4. En la pausa, miré las variables del momento con `Debugger.evaluateOnCallFrame` (como el panel *Scope* o la consola en pausa) y avancé una línea con *Step over* (`Debugger.stepOver`).
 
 **Lo que vi:**
 
 - La prueba escribió «Thor Grande» a los 644 ms. En ese momento todavía no se había cargado ninguna hoja de estilos (`document.styleSheets.length` era 0), así que la regla que oculta las páginas privadas hasta comprobar la sesión aún no se aplicaba: para Playwright, el campo estaba visible y se podía escribir en él.
-- El depurador se paró en la línea 218 a los 4389 ms: casi cuatro segundos después, porque `ficha.js` importa sus módulos en cadena y cada uno es otra petición lenta. En la pausa, `formulario.elements.nombre.value` valía **`'Thor Grande'`** (lo de la prueba) y `editado.nombre` valía `'Thor'` (lo guardado).
-- Tras *Step over*, en la línea 219, `formulario.elements.nombre.value` valía **`'Thor'`**: `rellenarFicha` había puesto lo guardado encima de lo escrito, y al terminar de cargar el campo seguía diciendo «Thor». Lo que la prueba escribió se había perdido.
-- Con el punto de ruptura en la línea 174 (`formulario.elements.ingreso.max = hoy;`) y una ficha nueva, en la pausa el nombre ya estaba escrito, `formulario.elements.ingreso.max` estaba vacío y `getEventListeners(formulario)` no tenía ningún oyente; al terminar de cargar tenía `change`, `input`, `cambio-vacunas`, `blur` y `submit`. Es decir: en el alta, la prueba rellenaba la ficha antes de que existiera la validación que tenía que oír lo que escribía.
+- El depurador se paró en esa línea a los 4389 ms: casi cuatro segundos después, porque `ficha.js` importa sus módulos en cadena y cada uno es otra petición lenta. En la pausa, `formulario.elements.nombre.value` valía **`'Thor Grande'`** (lo de la prueba) y `editado.nombre` valía `'Thor'` (lo guardado).
+- Tras *Step over*, en la línea siguiente, `formulario.elements.nombre.value` valía **`'Thor'`**: `rellenarFicha` había puesto lo guardado encima de lo escrito, y al terminar de cargar el campo seguía diciendo «Thor». Lo que la prueba escribió se había perdido.
+- Con el punto de ruptura en la línea 169 (174 entonces; `formulario.elements.ingreso.max = hoy;`) y una ficha nueva, en la pausa el nombre ya estaba escrito, `formulario.elements.ingreso.max` estaba vacío y `getEventListeners(formulario)` no tenía ningún oyente; al terminar de cargar tenía `change`, `input`, `cambio-vacunas`, `blur` y `submit`. Es decir: en el alta, la prueba rellenaba la ficha antes de que existiera la validación que tenía que oír lo que escribía.
 - Sin red lenta y sin depurador, la misma prueba no perdió lo escrito en ninguna de diez vueltas: por eso en local nunca salía.
 
 **Cómo lo resolví.** El fallo no estaba en la web, sino en la prueba: escribía en una página que todavía no estaba lista, y en local no se notaba porque todo llega en milisegundos. Así que las pruebas esperan a que la ficha esté lista antes de escribir, y lo comprueban con algo que solo pasa cuando el JavaScript ha terminado:
@@ -976,6 +976,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `cierre-sprint-3` | Cierre del sprint 3: blog, reflexión, Release y *tag* `v1.0` | [#90](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/90) |
 | `repaso-rubrica` | Repaso final con la rúbrica: E2E solo por rol y etiqueta, `replace` en el registro y documento del contenedor | [#91](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/91) |
 | `readme-ayudas-tests` | Corrige en el README dónde están las ayudas de los tests de integración | [#92](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/92) |
+| `fechas-sin-ingreso` | Las fechas de esterilización y de vacunas pueden ser anteriores al ingreso | [#93](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/93) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 

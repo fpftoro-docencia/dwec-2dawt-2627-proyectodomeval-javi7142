@@ -288,29 +288,26 @@ describe('ficha.html en happy-dom', () => {
     });
 
     describe('los campos condicionales', () => {
-      it('la fecha de esterilización no puede ser anterior al ingreso ni futura', () => {
+      it('la fecha de esterilización no puede ser futura, pero sí anterior al ingreso', () => {
         preparar();
         escribir(campo('ingreso'), '2026-10-13');
         pulsar(campo('esterilizado'));
-        const mensaje = 'La esterilización no puede ser futura ni anterior al ingreso.';
-        rellenar('fecha-esterilizacion', '2026-10-12');
-        expect(textoError('fecha-esterilizacion')).toBe(mensaje);
         rellenar('fecha-esterilizacion', '2026-11-20');
-        expect(textoError('fecha-esterilizacion')).toBe(mensaje);
-        escribir(campo('fecha-esterilizacion'), '2026-10-13');
+        expect(textoError('fecha-esterilizacion')).toBe(
+          'La esterilización no puede ser una fecha futura.',
+        );
+        // Un animal puede llegar ya esterilizado: una fecha anterior al ingreso vale
+        escribir(campo('fecha-esterilizacion'), '2025-03-02');
         expect(textoError('fecha-esterilizacion')).toBe('');
       });
 
-      it('si se cambia el ingreso, la fecha de esterilización ya tocada se vuelve a mirar', () => {
+      it('cambiar el ingreso a una fecha posterior no da error a la esterilización', () => {
         preparar();
         escribir(campo('ingreso'), '2026-10-13');
         pulsar(campo('esterilizado'));
         rellenar('fecha-esterilizacion', '2026-10-20');
-        expect(textoError('fecha-esterilizacion')).toBe('');
         escribir(campo('ingreso'), '2026-10-25');
-        expect(textoError('fecha-esterilizacion')).toBe(
-          'La esterilización no puede ser futura ni anterior al ingreso.',
-        );
+        expect(textoError('fecha-esterilizacion')).toBe('');
       });
 
       it('al ocultar el bloque con error, el error desaparece y no reaparece al volver a enseñarlo', () => {
@@ -388,17 +385,15 @@ describe('ficha.html en happy-dom', () => {
         expect(textoError('vacuna-fecha-1')).toBe('Escribe la fecha de la vacuna.');
       });
 
-      it('la fecha de una vacuna no puede ser anterior al ingreso ni futura', () => {
+      it('la fecha de una vacuna no puede ser futura, pero sí anterior al ingreso', () => {
         preparar();
         escribir(campo('ingreso'), '2026-10-13');
         pulsar(campo('anadir-vacuna'));
-        const mensaje = 'La fecha de la vacuna no puede ser futura ni anterior al ingreso.';
-        escribir(campo('vacuna-fecha-1'), '2026-10-12');
-        salir(campo('vacuna-fecha-1'));
-        expect(textoError('vacuna-fecha-1')).toBe(mensaje);
         escribir(campo('vacuna-fecha-1'), '2026-11-20');
-        expect(textoError('vacuna-fecha-1')).toBe(mensaje);
-        escribir(campo('vacuna-fecha-1'), '2026-10-13');
+        salir(campo('vacuna-fecha-1'));
+        expect(textoError('vacuna-fecha-1')).toBe('La fecha de la vacuna no puede ser futura.');
+        // Un animal puede llegar ya vacunado: una fecha anterior al ingreso vale
+        escribir(campo('vacuna-fecha-1'), '2025-06-15');
         expect(textoError('vacuna-fecha-1')).toBe('');
       });
 
