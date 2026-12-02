@@ -723,8 +723,31 @@ Checking formatting...
 All matched files use Prettier code style!
 ```
 
-<!-- Pendiente: un problema real que encontraras con el depurador de las DevTools y cómo lo
-     resolviste, contado por ti. -->
+### Un problema real, visto con el depurador
+
+**El problema.** La primera vez que `E2E desplegado` pasó las pruebas contra una vista previa de Vercel (*pull request* [#81](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/81)), falló la prueba de editar un animal, que con `serve` en local nunca fallaba. Más tarde, en la [#87](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/87), falló la de dar de alta. En las dos lo arreglé haciendo que la prueba esperase a la ficha, porque sospechaba que escribía antes de que el JavaScript terminara de prepararla. Pero era una sospecha: después lo reproduje con el depurador para ver exactamente qué pasaba y comprobar que el arreglo atacaba la causa.
+
+**Cómo lo reproduje.** Usé el depurador de Chromium, el mismo de la pestaña *Sources* de las DevTools, pero manejado desde un script de Playwright con el protocolo de las DevTools (`page.context().newCDPSession(page)`), para poder repetirlo igual cada vez:
+
+1. **Red lenta**, como la de una web desplegada lejos: `Network.emulateNetworkConditions` con 600 ms de espera por petición (lo que hace la opción *Throttling* de la pestaña *Network*).
+2. **Un punto de ruptura** en `js/paginas/ficha.js`, en la línea 218, `rellenarFicha(formulario, editado);`, con `Debugger.setBreakpointByUrl` (como hacer clic en el número de la línea en *Sources*).
+3. Abrí `ficha.html?id=a1` de un animal guardado llamado «Thor» e hice lo mismo que la prueba antigua: escribir «Thor Grande» en cuanto el campo aparece.
+4. En la pausa, miré las variables del momento con `Debugger.evaluateOnCallFrame` (como el panel *Scope* o la consola en pausa) y avancé una línea con *Step over* (`Debugger.stepOver`).
+
+**Lo que vi:**
+
+- La prueba escribió «Thor Grande» a los 644 ms. En ese momento todavía no se había cargado ninguna hoja de estilos (`document.styleSheets.length` era 0), así que la regla que oculta las páginas privadas hasta comprobar la sesión aún no se aplicaba: para Playwright, el campo estaba visible y se podía escribir en él.
+- El depurador se paró en la línea 218 a los 4389 ms: casi cuatro segundos después, porque `ficha.js` importa sus módulos en cadena y cada uno es otra petición lenta. En la pausa, `formulario.elements.nombre.value` valía **`'Thor Grande'`** (lo de la prueba) y `editado.nombre` valía `'Thor'` (lo guardado).
+- Tras *Step over*, en la línea 219, `formulario.elements.nombre.value` valía **`'Thor'`**: `rellenarFicha` había puesto lo guardado encima de lo escrito, y al terminar de cargar el campo seguía diciendo «Thor». Lo que la prueba escribió se había perdido.
+- Con el punto de ruptura en la línea 174 (`formulario.elements.ingreso.max = hoy;`) y una ficha nueva, en la pausa el nombre ya estaba escrito, `formulario.elements.ingreso.max` estaba vacío y `getEventListeners(formulario)` no tenía ningún oyente; al terminar de cargar tenía `change`, `input`, `cambio-vacunas`, `blur` y `submit`. Es decir: en el alta, la prueba rellenaba la ficha antes de que existiera la validación que tenía que oír lo que escribía.
+- Sin red lenta y sin depurador, la misma prueba no perdió lo escrito en ninguna de diez vueltas: por eso en local nunca salía.
+
+**Cómo lo resolví.** El fallo no estaba en la web, sino en la prueba: escribía en una página que todavía no estaba lista, y en local no se notaba porque todo llega en milisegundos. Así que las pruebas esperan a que la ficha esté lista antes de escribir, y lo comprueban con algo que solo pasa cuando el JavaScript ha terminado:
+
+- **Editar** (`e2e/crud.spec.js`): antes de escribir, espera a que el campo tenga el nombre guardado: `await expect(page.getByRole('textbox', { name: 'Nombre *', exact: true })).toHaveValue(nombre);`.
+- **Dar de alta** (`darDeAlta` en `e2e/ayudas.js`): espera a que la fecha de ingreso tenga el `max` de hoy, que se pone en la misma pasada que los oyentes: `await expect(page.locator('#ingreso')).toHaveAttribute('max', /^\d{4}-\d{2}-\d{2}$/);`.
+
+Lo volví a probar con la espera de la edición y la misma red lenta: el nombre nuevo se queda. Aprendí que una prueba E2E no debe esperar a que «cambie la dirección», sino a algo que diga que la página ya está preparada.
 
 ### El workflow
 
