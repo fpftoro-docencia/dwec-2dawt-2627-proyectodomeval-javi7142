@@ -331,12 +331,43 @@ Antes de subir una rama paso `npm run format:check`, `npm run lint`, `npm test`,
 
 ## Almacenamiento y sesión
 
-<!-- 1. Tabla con cada clave que usas: dónde está (localStorage o sessionStorage), qué guarda y un
-        ejemplo de su contenido.
-     2. Por qué cada dato va donde va.
-     3. Cómo guardas el rol y cómo proteges las páginas por sesión y por rol.
-     4. Por qué este inicio de sesión NO es seguro: qué podría hacer alguien con las DevTools y cómo
-        se hace en una aplicación real. -->
+### Las claves
+
+Todo se guarda como texto JSON (`JSON.stringify` al guardar y `JSON.parse` al leer) y todas las claves empiezan por `huellas.`, para no chocar con otra web que se sirva en la misma dirección (`localhost:3901`).
+
+| Clave | Dónde | Qué guarda | Ejemplo (inventado) |
+|-------|-------|------------|---------------------|
+| `huellas.usuarios` | `localStorage` | La lista de todos los usuarios: nombre, correo, rol y el **resumen** SHA-256 de su contraseña (nunca la contraseña) | `[{"usuario":"lola","correo":"lola@ejemplo.org","rol":"administrador","resumen":"f0ae454df9c168225c79645a272f0825e408fa8b0778c9f4da341a2e5ddb75d4"}]` (el resumen de `Huellas123`) |
+| `huellas.animales.<usuario>` | `localStorage` | Los animales de un usuario, uno por voluntario: `huellas.animales.lola`. El nombre va en minúsculas (`normalizarNombre`), así «Lola» y «lola» ven la misma lista | `[{"id":"3b241101-…","nombre":"Luna","especie":"perro","sexo":"hembra","ingreso":"2026-10-13","peso":18.4,"microchip":"941000024681357","foto":"perro-1","estado":"adoptado","esterilizado":true,"fechaEsterilizacion":"2026-10-20","adopcion":{"nombre":"Marta Prueba","dni":"12345678Z","telefono":null},"vacunas":[{"tipo":"rabia","fecha":"2026-10-15"}]}]` |
+| `huellas.sesion` | `sessionStorage` | Quién ha iniciado sesión en esta pestaña y con qué rol | `{"usuario":"lola","rol":"administrador"}` |
+| `huellas.aviso` | `sessionStorage` | Un aviso para la página siguiente («Te has registrado…»). La página siguiente lo lee, lo enseña y lo borra | `{"mensaje":"Has guardado la ficha de Luna.","tipo":"success"}` |
+
+### Por qué cada dato va donde va
+
+- **Usuarios y animales, en `localStorage`:** tienen que seguir ahí al cerrar el navegador y al día siguiente, como en una base de datos. Los animales van en una clave por usuario para que cada voluntario solo lea los suyos (`leerAnimales(almacen, usuario)` solo mira su clave) y para que borrar o editar uno no obligue a reescribir los de todos.
+- **La sesión, en `sessionStorage`:** tiene que acabar al cerrar la pestaña, como pide el enunciado. Además, cada pestaña tiene la suya, así que dos personas que comparten el ordenador no heredan la sesión de la otra al abrir una pestaña nueva.
+- **El aviso, en `sessionStorage`:** solo tiene que durar un salto de página. Al navegar se pierde todo lo que hay en la página actual, así que se deja guardado, `iniciarAvisos` lo recoge en la página siguiente y lo borra enseguida.
+
+**A prueba de datos estropeados.** Cualquiera puede escribir lo que quiera en el almacenamiento desde las DevTools. Por eso las funciones que leen nunca se fían: `leerSesion` devuelve `null` si lo guardado no es JSON, no es un objeto, le falta el usuario o el rol no es uno de los dos; `leerUsuarios` y `leerAnimales` devuelven `[]` si no es una lista y descartan los elementos que no tienen la forma mínima (un usuario sin un resumen de 64 caracteres hexadecimales, un animal sin `id` o sin `vacunas`). Todo va dentro de `try … catch`, así que la página no se rompe: con una sesión estropeada se vuelve a `index.html` como si no hubiera sesión. Los tests de sesión, usuarios y animales prueban estos casos.
+
+### Rol y protección
+
+- **El rol se guarda en dos sitios.** El de verdad está en la lista de usuarios (`huellas.usuarios`). Al entrar o registrarse, una copia va a la sesión (`guardarSesion(sessionStorage, { usuario, rol })`), para que la cabecera sepa si enseñar «Usuarios» sin leer la lista entera. El primer usuario que se registra es administrador (`usuarios.length === 0`) y los demás, usuarios.
+- **Protección por sesión.** Cada página privada empieza con `protegerPagina(leerSesion(almacenSesion), { almacenSesion, navegar })`. Sin sesión, va a `index.html` con `location.replace`, así la página protegida no se queda en el historial y «Atrás» no vuelve a ella. Para que no se vea ni un instante, el CSS oculta las páginas privadas (`.privada:not([data-sesion-comprobada])`) hasta que el JavaScript comprueba la sesión y marca el `<body>`.
+- **Protección por rol.** `usuarios.html` pasa además `soloAdministradores: true`: quien no es administrador vuelve al listado con el aviso «Solo los administradores pueden entrar en «Usuarios».». Antes, `comprobarPermiso` pone la sesión al día con el rol guardado en la lista (`rolDeUsuario`): si otro administrador te ha quitado el rol, o has cambiado a mano el de tu sesión, no entras. Lo mismo antes de cada cambio de rol.
+- **Siempre queda un administrador.** Tu propio botón está desactivado con una nota que explica por qué, `alternarRol` no cambia tu rol aunque alguien quite el `disabled` con las DevTools, y `cambiarRol` no le quita el rol al último administrador.
+- **«Cerrar sesión»** borra `huellas.sesion`, deja un aviso y vuelve a `index.html`.
+
+### Por qué este inicio de sesión NO es seguro
+
+Es una simulación: no hay servidor, y todo lo que decide quién eres y qué puedes hacer está en el navegador de quien usa la web. Lo comprobé escribiendo en el almacenamiento como se haría desde las DevTools (pestaña *Application*):
+
+- **Entrar como otra persona sin su contraseña.** Con `sessionStorage.setItem('huellas.sesion', '{"usuario":"lola","rol":"usuario"}')` y recargando `listado.html`, se ven y se pueden editar o borrar los animales de lola. La contraseña solo se comprueba al iniciar sesión; después, la página se fía de lo que dice la sesión.
+- **Hacerse administrador.** Cambiar solo el rol de la sesión enseña el enlace «Usuarios», pero al entrar la página mira la lista guardada y devuelve al listado. Basta con cambiar también el `rol` en `huellas.usuarios` (`localStorage`) para entrar y cambiar el rol de cualquiera.
+- **Leer los datos de todos.** Los animales de todos los voluntarios, sus correos y los resúmenes de las contraseñas están a la vista en `localStorage`. El resumen SHA-256 no se puede «deshacer», pero no lleva sal y se calcula muy deprisa: una contraseña corriente se encuentra probando una lista de contraseñas habituales y comparando resúmenes.
+- **Saltarse lo que hace el JavaScript.** Quitar el `disabled` de un botón, quitar `novalidate` o llamar a las funciones desde la consola: cualquier comprobación hecha solo en el navegador se puede esquivar.
+
+**Cómo se hace en una aplicación real:** la contraseña viaja por HTTPS a un servidor, que guarda su resumen con un algoritmo lento y con sal (bcrypt o Argon2) y la comprueba él. Si es correcta, crea la sesión en el servidor y al navegador solo le da un identificador aleatorio en una *cookie* `HttpOnly` (el JavaScript no la puede leer), `Secure` (solo por HTTPS) y `SameSite`, o un *token* firmado que no se puede cambiar sin que se note. Los datos están en la base de datos del servidor, y **el servidor comprueba en cada petición** quién eres y si tu rol te deja hacer eso. Lo que hace el navegador (ocultar «Usuarios», desactivar un botón) es solo comodidad para quien lo usa, nunca la protección.
 
 ## Funcionalidad y formularios
 
