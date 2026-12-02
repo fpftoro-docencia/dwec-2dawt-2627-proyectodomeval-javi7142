@@ -873,9 +873,6 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 
 ### Sprints
 
-<!-- Una fila por sprint. La reflexión: qué salió bien, qué no, qué cambias para el siguiente
-     (cuatro o cinco líneas, sobre tu trabajo y no sobre el enunciado). -->
-
 | Sprint | *Tag* | Qué incluye | Reflexión |
 |--------|-------|-------------|-----------|
 | 1 | `v0.1` | Las cinco páginas con su diseño; registro con requisitos de la contraseña en vivo; inicio de sesión; roles (el primero es administrador); cabecera común; protección de las páginas por sesión y por rol; cierre de sesión; avisos con evento propio; cuatro reglas de ESLint; 91 tests unitarios; *workflow* con `Calidad` y `Tests` | Salió bien trabajar por tarjetas pequeñas, cada una en su rama y su *pull request*, y que los módulos reciban el almacenamiento y la navegación como parámetros: así los tests con `AlmacenFalso` fueron directos. Salió mal adelantarme: rehíce el diseño con una versión que ya funcionaba entera y tuve que quitar el código que no tocaba todavía (PR 7 a 9). Al revisar la Definición de Hecho vi que la condición 4 chocaba con las tarjetas de tests y la cambié. Para el sprint 2: una tarjeta cada vez, comprobar en el navegador antes de cada *pull request* y no fusionar sin el *workflow* en verde |
@@ -884,13 +881,9 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 
 **Tablero de Trello:** <https://trello.com/b/P3FzyJnK/huellas-proyecto-dom-protectora-de-animales>
 
-**Blog del proyecto:** [blog/README.md](blog/README.md) <!-- dificultades y problemas conceptuales de cada sprint -->
+**Blog del proyecto:** [blog/README.md](blog/README.md), con las dificultades y los problemas conceptuales de cada sprint.
 
 ### Ramas y versiones
-
-<!-- 1. Tabla con tus ramas: nombre, qué funcionalidad y enlace a su pull request.
-     2. Si integras con merge o con rebase, y por qué.
-     3. Qué deja fuera tu .gitignore y por qué. -->
 
 | Rama | Funcionalidad | *Pull request* |
 |------|---------------|----------------|
