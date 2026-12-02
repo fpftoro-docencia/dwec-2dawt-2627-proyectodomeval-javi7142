@@ -565,30 +565,126 @@ En los formularios hago algo parecido sin `closest`: un oyente en el `<form>` pa
 
 ## Pruebas y cobertura
 
+### La pirámide
+
 | Tipo | Fichero | Qué prueba | Tests |
 |------|---------|------------|------:|
 | Unitario | `tests/unitarios/sesion.test.js` | El módulo de sesión con `AlmacenFalso` y con `sessionStorage`: guardar y leer, que no guarda la contraseña, borrar y diez formas de datos estropeados | 31 |
 | Unitario | `tests/unitarios/usuarios.test.js` | El módulo de usuarios con `AlmacenFalso`: el primero es administrador, nombres repetidos, contraseña correcta e incorrecta, que solo se guarda el resumen y los datos estropeados | 20 |
-| Unitario | `tests/unitarios/validadores.test.js` | Los validadores del registro con tablas `it.each`: casos válidos con los límites (3 y 20 caracteres, 8 en la contraseña, tildes y ñ) y al menos un caso no válido por cada regla, con su motivo | 40 |
+| Unitario | `tests/unitarios/animales.test.js` | El módulo de animales con `AlmacenFalso` y `generarId` sustituido por un `vi.fn()` (así se sabe qué `id` sale): la clave de cada usuario, leer, buscar, dar de alta, editar sin duplicar y borrar, que un usuario no ve los animales de otro y los datos estropeados | 70 |
+| Unitario | `tests/unitarios/validadores.test.js` | Los validadores del registro y de la ficha con tablas `it.each`: casos válidos con los límites (3 y 20 caracteres, 8 en la contraseña, tildes y ñ) y al menos un caso no válido por cada regla, con su motivo; la letra de control del DNI | 108 |
+| Unitario | `tests/unitarios/paginacion.test.js` | `paginar`: la primera y la última página, páginas que no existen (0, negativas, 99, decimales, texto, `NaN`), la lista vacía, cuántas páginas hay, el error si `porPagina` no vale y que no cambia la lista | 45 |
+| Unitario | `tests/unitarios/clave.test.js` | El `resumirClave` real con resúmenes conocidos (los tests de usuarios lo sustituyen por un doble) | 3 |
 | Integración | `tests/integracion/proteccion-rol.test.js` | `usuarios.html` real en happy-dom con `AlmacenFalso` y la navegación sustituida por `vi.fn()`: quien no es administrador va a `listado.html` con el aviso de error y no ve nada, sin sesión (o con una estropeada) va a `index.html`, la sesión de administrador que ya no vale según la lista guardada también va al listado, y el administrador se queda y ve la lista | 15 |
 | Integración | `tests/integracion/listado.test.js` | `listado.html` real en happy-dom con `AlmacenFalso` y dobles de navegación y dirección: búsqueda con el debounce de 250 ms (`vi.useFakeTimers()`), cambio de página y `?pagina`, contador y mensajes vacíos, filtros por estado y borrado con el diálogo | 37 |
-| Integración | `tests/integracion/ficha.test.js` | `ficha.html` real en happy-dom con `AlmacenFalso` y dobles de navegación, de la fecha de hoy y de la dirección (`?id`): la validación al salir y al escribir con el mensaje de cada campo (tabla «La entidad»), los condicionales y las vacunas, el envío con errores (no guarda, avisa y lleva el foco al primer error), el envío válido comparando con `toEqual` el objeto completo guardado (adoptado y no adoptado, con vacunas), sin doble envío, y la edición con `?id` sin duplicar | 58 |
+| Integración | `tests/integracion/ficha.test.js` | `ficha.html` real en happy-dom con `AlmacenFalso` y dobles de navegación, de la fecha de hoy y de la dirección (`?id`): la validación al salir y al escribir con el mensaje de cada campo (tabla «La entidad»), los condicionales y las vacunas, el envío con errores (no guarda, avisa y lleva el foco al primer error), el envío válido comparando con `toEqual` el objeto completo guardado (adoptado y no adoptado, con vacunas), sin doble envío, y la edición con `?id` sin duplicar | 59 |
 | Extremo a extremo | `e2e/sesion.spec.js` (con `e2e/ayudas.js`) | El recorrido de la sesión en Chromium: el primer usuario se registra y ve «Usuarios», cierra sesión y vuelve a entrar, contraseña incorrecta, un segundo usuario normal sin «Usuarios», acceso sin sesión y con sesión | 6 |
 | Extremo a extremo | `e2e/crud.spec.js` (con `e2e/ayudas.js`) | El recorrido del CRUD en Chromium: dar de alta un animal rellenando la ficha completa (especie, foto, estado, esterilización y vacuna) y verlo en el listado, abrirlo desde «Editar» con todos sus datos, editarlo sin duplicarlo, cancelar el borrado y borrarlo con confirmación; en cada paso se recarga la página para comprobar que lo guardado sigue ahí | 5 |
 | Extremo a extremo | `e2e/humo.spec.js` | La prueba de humo: la página de inicio responde, tiene su título «Iniciar sesión \| Huellas» y muestra el formulario de acceso (usuario, contraseña y «Entrar»). No crea datos ni depende del almacenamiento, así que se ejecuta sola, en local o contra la web publicada con `BASE_URL`: `npx playwright test e2e/humo.spec.js` | 3 |
 
-Son unitarios porque prueban módulos de datos sin DOM: reciben el almacenamiento como parámetro y se les da un `AlmacenFalso`. La función que calcula el resumen de la contraseña también se puede sustituir por un doble (`vi.fn`).
+En total, `npm test` pasa **388** tests unitarios y de integración en 9 ficheros, y `npm run e2e`, **14** pruebas de extremo a extremo en 3 ficheros.
 
-**Cobertura:** `npm run coverage` mide solo las funciones puras (`js/logica/validadores.js` y `js/logica/paginacion.js`) y exige al menos un 90 % de líneas (`thresholds` en `vitest.config.js`): si baja, el comando falla y la CI se pone en rojo. Hoy llega al 100 % de líneas, ramas y funciones en los dos ficheros. Quitar los tests de un validador la hace bajar: comprobado con los tests de validadores y de animales desactivados, la cobertura cayó al 32 % y el comando falló con el 90 % sin cumplir.
+**Por qué cada cosa va en su nivel:**
 
-<!-- 1. Tabla de la pirámide: tipo (unitario, de integración o de extremo a extremo), fichero,
-        qué prueba y cuántos tests tiene. Por qué cada cosa se prueba en ese nivel y no en otro.
-     2. Cómo simulas al usuario (eventos, requestSubmit), los servicios (AlmacenFalso, el resumen
-        de la contraseña, la navegación) y el tiempo (temporizadores falsos).
-     3. Cómo se ejecutan las mismas pruebas de extremo a extremo con serve y contra la web
-        desplegada (BASE_URL).
-     4. Pega la salida de `npm run coverage` (con el resumen de la cobertura) y de `npm run e2e`.
-        Explica qué umbral has puesto, a qué ficheros y qué queda sin probar y por qué. -->
+- **Unitario:** los módulos de datos y la lógica pura. No usan el DOM: reciben el almacenamiento como parámetro (se les da un `AlmacenFalso`) o solo trabajan con lo que reciben. Son los más rápidos (milisegundos) y los que dicen exactamente qué regla falla, así que ahí van los muchos casos: cada límite de cada validador, cada página que no existe, cada forma de dato estropeado.
+- **Integración:** una página entera con todos sus módulos juntos, en happy-dom. Prueban lo que ningún módulo hace solo: que el `blur` llegue a la validación y salga el mensaje en su caja, que el envío guarde el objeto correcto, que la búsqueda espere 250 ms y repinte, que la protección por rol no deje ver nada. No necesitan un navegador de verdad ni guardan nada en él, porque las páginas reciben sus dependencias como parámetros.
+- **De extremo a extremo:** pocos recorridos completos, como los haría una persona, en Chromium de verdad y con `localStorage` y `sessionStorage` reales: registrarse, entrar, salir, dar de alta, editar y borrar, recargando para comprobar que lo guardado sigue ahí. Son los más lentos (segundos) y los únicos que prueban lo que happy-dom no tiene: el CSS, la navegación entre páginas y el `step` de los decimales del peso. Por eso no repiten los casos raros: esos ya están en los niveles de abajo.
+
+### Cómo se simulan el usuario, los servicios y el tiempo
+
+- **El usuario**, en los tests de integración (`tests/pagina.js` y cada test): `escribir(campo, valor)` cambia el valor y lanza `input` con burbuja, como al teclear; `salir(campo)` lanza `blur`, que no sube y la validación recibe en captura; `elegir(lista, valor)` lanza `input` y `change`, como el navegador al cambiar una lista; los clics son `boton.click()`, y el envío es `formulario.requestSubmit()`, que lanza `submit` igual que el botón o Intro (`submit()` se lo saltaría). En los E2E, Playwright hace clics, escribe y pulsa Tab de verdad, y busca cada elemento por su rol y su etiqueta (`getByRole`, `getByLabel`).
+- **Los servicios:** el almacenamiento es un `AlmacenFalso` (un `Map` con `getItem`, `setItem` y `removeItem`); la navegación es `navegar: vi.fn()`, y el test comprueba con qué página se ha llamado (`expect(navegar).toHaveBeenCalledExactlyOnceWith('index.html')`); la dirección del listado es un objeto `{ leer, guardar }` hecho con `vi.fn()`; en los tests de usuarios, el resumen de la contraseña es `vi.fn(async () => 'a'.repeat(64))`, y en los de animales, `generarId` también es un `vi.fn()`.
+- **El tiempo:** el buscador del listado se prueba con `vi.useFakeTimers()` y `vi.advanceTimersByTime(249)` y `(1)`: no busca antes de 250 ms y sí justo después, sin esperar de verdad. La ficha recibe la fecha de hoy como parámetro (`hoy: HOY`), así que el `max` de las fechas no depende del día en que se pasan los tests.
+
+### Las mismas pruebas E2E con `serve` y contra la web desplegada
+
+`playwright.config.js` lee la variable `BASE_URL`:
+
+- **Sin ella** (en mi equipo y en el trabajo `E2E` de `ci.yml`), arranca `npx serve@14.2.6 --listen 3901 .` y prueba `http://localhost:3901`. Si la web del Dev Container ya está en ese puerto, la reutiliza (`reuseExistingServer`).
+- **Con ella** (`despliegue.yml` y el trabajo `Humo` de `release.yml`), no arranca nada y prueba esa dirección: `BASE_URL=https://huellas-protectora-zeta.vercel.app npx playwright test e2e/humo.spec.js`.
+
+Para que valgan en los dos sitios, las pruebas usan direcciones relativas (`page.goto('/registro.html')`) y buscan los elementos por lo que se lee en la página, no por cómo está montada. Cada prueba empieza con un contexto nuevo de Playwright, con el almacenamiento vacío, así que no dependen unas de otras ni de lo que haya en la web desplegada. Contra la web desplegada salieron dos carreras que con `serve` no salían (las cuento en «Integración continua» y en «Despliegue continuo»): por eso las pruebas de alta y de edición esperan a que la ficha esté preparada antes de escribir.
+
+### Salida de `npm run coverage`
+
+```text
+> mi-aplicacion@1.0.0 coverage
+> vitest run --coverage
+
+ RUN  v5.1.0 /work
+      Coverage enabled with v8
+
+ ✓ tests/unitarios/usuarios.test.js (20 tests) 19ms
+ ✓ tests/unitarios/animales.test.js (70 tests) 25ms
+ ✓ tests/unitarios/clave.test.js (3 tests) 7ms
+ ✓ tests/unitarios/validadores.test.js (108 tests) 13ms
+ ✓ tests/integracion/proteccion-rol.test.js (15 tests) 207ms
+ ✓ tests/integracion/listado.test.js (37 tests) 759ms
+ ✓ tests/unitarios/sesion.test.js (31 tests) 6ms
+ ✓ tests/unitarios/paginacion.test.js (45 tests) 7ms
+ ✓ tests/integracion/ficha.test.js (59 tests) 1716ms
+
+ Test Files  9 passed (9)
+      Tests  388 passed (388)
+   Start at  15:45:57
+   Duration  6.61s (environment 89%, tests 7%, import 2%, worker 1%, transform 1%)
+
+ % Coverage report from v8
+----------------|---------|----------|---------|---------|-------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------|---------|----------|---------|---------|-------------------
+All files       |     100 |      100 |     100 |     100 |
+ paginacion.js  |     100 |      100 |     100 |     100 |
+ validadores.js |     100 |      100 |     100 |     100 |
+----------------|---------|----------|---------|---------|-------------------
+```
+
+### Salida de `npm run e2e`
+
+```text
+> mi-aplicacion@1.0.0 e2e
+> playwright test
+
+Running 14 tests using 3 workers
+
+  ✓   1 [chromium] › e2e/humo.spec.js:12:3 › Prueba de humo › la página de inicio responde (236ms)
+  ✓   4 [chromium] › e2e/humo.spec.js:18:3 › Prueba de humo › la página de inicio tiene su título (180ms)
+  ✓   5 [chromium] › e2e/humo.spec.js:24:3 › Prueba de humo › la página de inicio muestra el formulario de inicio de sesión (177ms)
+  ✓   3 [chromium] › e2e/sesion.spec.js:17:3 › Sesión › el primer usuario se registra, entra en el listado y ve «Usuarios» porque es administrador (872ms)
+  ✓   2 [chromium] › e2e/crud.spec.js:24:3 › CRUD de animales › da de alta un animal con la ficha completa y lo ve en el listado, también tras recargar (2.7s)
+  ✓   6 [chromium] › e2e/sesion.spec.js:28:3 › Sesión › cierra la sesión, vuelve a la página de acceso y vuelve a entrar con sus datos (3.3s)
+  ✓   8 [chromium] › e2e/sesion.spec.js:43:3 › Sesión › con una contraseña incorrecta avisa y se queda en la página de acceso (1.9s)
+  ✓   7 [chromium] › e2e/crud.spec.js:47:3 › CRUD de animales › la ficha guardada se abre desde «Editar» con todos sus datos, también tras recargar (4.3s)
+  ✓   9 [chromium] › e2e/sesion.spec.js:56:3 › Sesión › un segundo usuario entra como usuario normal y no ve «Usuarios» (4.3s)
+  ✓  11 [chromium] › e2e/sesion.spec.js:68:3 › Sesión › sin sesión, el listado lleva a la página de acceso (211ms)
+  ✓  10 [chromium] › e2e/crud.spec.js:82:3 › CRUD de animales › edita el animal: cambia sus datos, no se duplica y los cambios siguen al recargar (4.0s)
+  ✓  12 [chromium] › e2e/sesion.spec.js:75:3 › Sesión › con la sesión iniciada, la página de acceso lleva directamente al listado (2.2s)
+  ✓  13 [chromium] › e2e/crud.spec.js:120:3 › CRUD de animales › al borrar, si se cancela en el diálogo el animal sigue ahí, también tras recargar (5.3s)
+  ✓  14 [chromium] › e2e/crud.spec.js:140:3 › CRUD de animales › borra el animal al confirmar en el diálogo y sigue borrado al recargar (5.2s)
+
+  14 passed (25.2s)
+```
+
+### El umbral y lo que queda sin probar
+
+**Umbral:** `npm run coverage` mide solo las funciones puras con reglas (`js/logica/validadores.js` y `js/logica/paginacion.js`, en `coverage.include` de `vitest.config.js`) y exige al menos un **90 % de líneas** (`thresholds: { lines: 90 }`). Si baja, el comando falla y el trabajo `Tests` de la integración continua se pone en rojo. Hoy está al 100 % de líneas, ramas y funciones en los dos ficheros.
+
+La cobertura cuenta todo lo que pasa por esas líneas, también desde los tests de integración: la ficha usa los validadores de verdad. Por eso quitar un caso suelto no la hace fallar, y quitar los tests unitarios de los validadores sí. Lo comprobé desactivando tests:
+
+| Qué quité | Tests | Líneas | ¿Falla `npm run coverage`? |
+|-----------|------:|-------:|:--------------------------:|
+| Nada | 388 | 100 % | No |
+| Un caso de `validarUsuario` (la fila `ñu_23`) | 387 | 100 % | No |
+| Los `describe` de `validarDni` y `letraDni` (24 tests) | 364 | 98,11 % | No: solo queda sin cubrir la línea 179; los tests de integración de la ficha pasan por el resto |
+| Todo `tests/unitarios/validadores.test.js` | 280 | 73,58 % | **Sí**: `ERROR: Coverage for lines (73.58%) does not meet global threshold (90%)` y el comando termina con error |
+
+**Qué queda sin probar, o sin medir, y por qué:**
+
+- **El resto de la lógica pura** (`busqueda.js`, `filtros.js`, `pagina-url.js`, `fechas.js`, `resumen.js`, `normalizar-animal.js`…) no entra en la medida. No tiene tests unitarios propios: la prueban los tests de integración del listado y de la ficha (buscar sin tildes, filtrar, `?pagina=`, el objeto guardado con `toEqual`). Medí solo los dos ficheros con más reglas y casos límite.
+- **Los componentes y las páginas** no se miden: se prueban por su comportamiento en los tests de integración y en los E2E, no por sus líneas.
+- **El acceso y el registro** no tienen test de integración: los cubre el recorrido E2E de la sesión.
+- **Lo que happy-dom no sabe hacer:** el `step` de los decimales (lo cubre el E2E del CRUD), `startViewTransition` (en happy-dom el cambio se aplica sin transición) y el CSS.
+- **La decoración** (`escena.js` y `pisadas.js`) no tiene tests: no guarda nada ni cambia lo que hace la aplicación, y se revisa a ojo.
 
 ## Integración continua
 
