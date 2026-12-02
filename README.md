@@ -976,6 +976,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `cierre-sprint-3` | Cierre del sprint 3: blog, reflexión, Release y *tag* `v1.0` | [#90](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/90) |
 | `repaso-rubrica` | Repaso final con la rúbrica: E2E solo por rol y etiqueta, `replace` en el registro y documento del contenedor | [#91](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/91) |
 | `readme-ayudas-tests` | Corrige en el README dónde están las ayudas de los tests de integración | [#92](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/92) |
+| `fechas-sin-ingreso` | Las fechas de esterilización y de vacunas pueden ser anteriores al ingreso | [#93](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/93) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
