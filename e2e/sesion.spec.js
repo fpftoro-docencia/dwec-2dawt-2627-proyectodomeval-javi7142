@@ -35,7 +35,7 @@ test.describe('Sesión', () => {
     await entrar(page, usuario, clave);
 
     await expect(page).toHaveURL(URL_LISTADO);
-    await expect(page.getByText(`Hola de nuevo, ${usuario}.`)).toBeVisible();
+    await expect(page.getByText(`Hola otra vez, ${usuario}.`)).toBeVisible();
     await expect(page.getByText('administrador', { exact: true })).toBeVisible();
     await expect(enlaceUsuarios(page)).toBeVisible();
   });
