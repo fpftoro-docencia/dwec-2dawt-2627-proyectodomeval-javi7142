@@ -1940,7 +1940,8 @@ input[type='number']::-webkit-inner-spin-button {
   color: var(--cielo);
 }
 
-.huella .invalid-feedback {
+.huella .invalid-feedback,
+.huella .form-check-input.is-invalid ~ .form-check-label {
   color: var(--peligro-claro);
 }
 
@@ -1966,11 +1967,12 @@ input[type='number']::-webkit-inner-spin-button {
   text-align: left;
 }
 
+/* En dos columnas estrechas (móvil de 320 a 360 px) el texto puede partirse en dos líneas: en una
+   sola, «8 caracteres o más» se metía debajo del requisito de al lado */
 .requisitos li {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  white-space: nowrap;
   transition: color var(--rapido) ease;
 }
 
@@ -2010,6 +2012,10 @@ input[type='number']::-webkit-inner-spin-button {
   .requisitos {
     grid-template-columns: repeat(4, auto);
     justify-content: space-between;
+  }
+
+  .requisitos li {
+    white-space: nowrap;
   }
 }
 
@@ -2538,10 +2544,12 @@ input[type='number']::-webkit-inner-spin-button {
   grid-column: 1 / -1;
 }
 
+/* Texto más suave con un color translúcido y no con `opacity`: se ve igual, pero axe no calcula
+   bien el fondo de un texto con `opacity` dentro de la cartilla fija y daba un contraste falso */
 .cartilla__datos dt {
+  color: rgb(255 255 255 / 0.85);
   font-size: 0.75rem;
   font-weight: 400;
-  opacity: 0.85;
 }
 
 .cartilla__datos dd {
@@ -2552,8 +2560,8 @@ input[type='number']::-webkit-inner-spin-button {
 
 .cartilla__etiqueta {
   margin: 0 0 0.4rem;
+  color: rgb(255 255 255 / 0.85);
   font-size: 0.75rem;
-  opacity: 0.85;
 }
 
 .sellos {
