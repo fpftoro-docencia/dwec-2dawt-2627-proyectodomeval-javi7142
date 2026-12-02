@@ -2,10 +2,6 @@
 
 [![Integración continua](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/actions/workflows/ci.yml/badge.svg)](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/actions/workflows/ci.yml)
 
-<!-- Completa cada sección a medida que avanzas en los sprints. Borra los comentarios como este
-     cuando termines. Este README es también la portada de la documentación que genera `npm run docs`.
-     No cambies los títulos de las secciones (##): la corrección los busca por su nombre. -->
-
 ## Mi proyecto
 
 **Huellas** es una aplicación web para los voluntarios de una protectora de animales. Cada voluntario (o casa de acogida) lleva el control de los animales que tiene a su cargo: los da de alta, los edita, anota sus vacunas y marca cuándo los adoptan. El coordinador de la protectora, que es el administrador, gestiona además a los voluntarios.
@@ -82,42 +78,403 @@ Las reglas de formato están en `js/logica/validadores.js`: cada validador devue
 
 ## Arquitectura y módulos
 
-<!-- 1. Un diagrama (Mermaid) de tus módulos y de qué usa cada uno.
-     2. Tabla con cada módulo: qué hace, si usa el DOM y qué exporta.
-     3. Cómo están hechos tus objetos (funciones fábrica o clases) y qué patrones de diseño usas
-        (al menos dos): dónde y por qué.
-     4. Cómo reciben las páginas lo que necesitan (almacenamiento, sesión, navegación) y por qué así
-        se pueden probar.
-     5. Qué documenta tu JSDoc y cómo se genera la documentación (`npm run docs`). -->
+Cada página HTML carga **un solo** módulo, el de su página (`<script type="module" src="js/paginas/ficha.js">`), y ese módulo importa lo que necesita. El código está repartido en cuatro carpetas según lo que hace cada módulo:
+
+| Carpeta | Qué hay | ¿Usa el DOM? | Cómo se prueba |
+|---------|---------|:------------:|----------------|
+| `js/datos/` | Un módulo por cada cosa que se guarda: sesión, usuarios y animales, y el catálogo de fotos | No | Unitarios, con `AlmacenFalso` |
+| `js/logica/` | Funciones puras: validadores, `paginar`, búsqueda, filtros, fechas, resúmenes y el paso del formulario al objeto que se guarda | No | Unitarios, sin nada más |
+| `js/componentes/` | Piezas de la interfaz que se repiten o que tienen su propio comportamiento: avisos, cabecera, protección, paginación, validación de formularios, tarjetas, vacunas… | Sí | Integración, dentro de su página |
+| `js/paginas/` | Una por página: lee la sesión, protege la página y une componentes, datos y lógica | Sí | Integración (happy-dom) y E2E |
+
+`js/clave.js` (el resumen de la contraseña) viene del punto de partida y no se modifica.
+
+### Qué usa cada módulo
+
+Las flechas van del módulo que importa al importado. Para que se lean bien, hay un diagrama por grupo de páginas y otro con lo que se usan entre sí los componentes, los datos y la lógica.
+
+**Acceso y registro** (`index.html` y `registro.html`):
+
+```mermaid
+flowchart LR
+  index[paginas/index] --> avisos[componentes/avisos]
+  index --> escena[componentes/escena]
+  index --> pisadas[componentes/pisadas]
+  index --> validacion[componentes/validacion-formulario]
+  index --> verClave[componentes/ver-clave]
+  index --> sesion[datos/sesion]
+  index --> usuarios[datos/usuarios]
+  registro[paginas/registro] --> avisos
+  registro --> escena
+  registro --> pisadas
+  registro --> validacion
+  registro --> verClave
+  registro --> sesion
+  registro --> usuarios
+  registro --> validadores[logica/validadores]
+```
+
+**Listado y administración** (`listado.html` y `usuarios.html`), que comparten la búsqueda y la paginación:
+
+```mermaid
+flowchart LR
+  listado[paginas/listado] --> avisos[componentes/avisos]
+  listado --> cabecera[componentes/cabecera]
+  listado --> proteccion[componentes/proteccion]
+  listado --> controles[componentes/controles-paginacion]
+  listado --> atajo[componentes/atajo-busqueda]
+  listado --> transicion[componentes/transicion]
+  listado --> tarjeta[componentes/tarjeta-animal]
+  listado --> perfil[componentes/perfil-animal]
+  listado --> animales[datos/animales]
+  listado --> fotos[datos/fotos]
+  listado --> sesion[datos/sesion]
+  listado --> busqueda[logica/busqueda]
+  listado --> paginacion[logica/paginacion]
+  listado --> paginaUrl[logica/pagina-url]
+  listado --> filtros[logica/filtros]
+  listado --> resumen[logica/resumen]
+  usuariosP[paginas/usuarios] --> avisos
+  usuariosP --> cabecera
+  usuariosP --> proteccion
+  usuariosP --> controles
+  usuariosP --> atajo
+  usuariosP --> transicion
+  usuariosP --> filaUsuario[componentes/fila-usuario]
+  usuariosP --> sesion
+  usuariosP --> usuarios[datos/usuarios]
+  usuariosP --> busqueda
+  usuariosP --> paginacion
+  usuariosP --> paginaUrl
+  usuariosP --> resumenUsuarios[logica/resumen-usuarios]
+```
+
+**Ficha** (`ficha.html`):
+
+```mermaid
+flowchart LR
+  ficha[paginas/ficha] --> avisos[componentes/avisos]
+  ficha --> cabecera[componentes/cabecera]
+  ficha --> proteccion[componentes/proteccion]
+  ficha --> validacion[componentes/validacion-formulario]
+  ficha --> condicionales[componentes/campos-condicionales]
+  ficha --> galeria[componentes/galeria-fotos]
+  ficha --> vacunas[componentes/grupo-vacunas]
+  ficha --> cartilla[componentes/cartilla]
+  ficha --> rellenar[componentes/rellenar-ficha]
+  ficha --> animales[datos/animales]
+  ficha --> sesion[datos/sesion]
+  ficha --> fechas[logica/fechas]
+  ficha --> normalizar[logica/normalizar-animal]
+```
+
+**Entre componentes, datos y lógica:**
+
+```mermaid
+flowchart LR
+  validacion[componentes/validacion-formulario] --> validadores[logica/validadores]
+  validacion --> avisos[componentes/avisos]
+  proteccion[componentes/proteccion] --> avisos
+  proteccion --> sesion[datos/sesion]
+  cabecera[componentes/cabecera] --> sesion
+  filaUsuario[componentes/fila-usuario] --> sesion
+  tarjeta[componentes/tarjeta-animal] --> fotos[datos/fotos]
+  perfil[componentes/perfil-animal] --> tarjeta
+  perfil --> fotos
+  galeria[componentes/galeria-fotos] --> fotos
+  vacunas[componentes/grupo-vacunas] --> tarjeta
+  cartilla[componentes/cartilla] --> tarjeta
+  cartilla --> fotos
+  cartilla --> fechas[logica/fechas]
+  cartilla --> progreso[logica/progreso-ficha]
+  usuarios[datos/usuarios] --> clave[clave]
+  usuarios --> sesion
+  animales[datos/animales] --> usuarios
+  resumenUsuarios[logica/resumen-usuarios] --> sesion
+  resumenUsuarios --> busqueda[logica/busqueda]
+```
+
+Las flechas solo bajan: una página usa componentes, datos y lógica; un componente usa datos y lógica; la lógica no importa ningún componente ni ninguna página. Por eso la lógica y los datos se pueden probar solos, sin página.
+
+### Los módulos
+
+| Módulo | Qué hace | DOM | Exporta |
+|--------|----------|:---:|---------|
+| `clave.js` | Resumen SHA-256 de una contraseña con `crypto.subtle` (no se modifica) | No | `resumirClave` |
+| `datos/sesion.js` | Guarda, lee y borra la sesión (usuario y rol); lo estropeado se lee como `null` | No | `CLAVE_SESION`, `ROLES`, `guardarSesion`, `leerSesion`, `borrarSesion` |
+| `datos/usuarios.js` | Alta de voluntarios (el primero es administrador), comprobación de la contraseña por su resumen, rol guardado y cambio de rol sin quedarse sin administradores | No | `CLAVE_USUARIOS`, `normalizarNombre`, `leerUsuarios`, `existeUsuario`, `registrarUsuario`, `rolDeUsuario`, `cambiarRol`, `comprobarCredenciales` |
+| `datos/animales.js` | Alta, lectura, búsqueda, edición y borrado de los animales de cada usuario; `@typedef` `Animal`, `Vacuna` y `Adopcion` | No | `PREFIJO_ANIMALES`, `claveAnimales`, `leerAnimales`, `buscarAnimal`, `crearAnimal`, `editarAnimal`, `borrarAnimal` |
+| `datos/fotos.js` | Catálogo congelado de las 23 fotos, con su especie, su color de fondo y su lado | No | `FOTOS`, `fotosDeEspecie`, `buscarFoto` |
+| `logica/validadores.js` | Validadores con expresión regular (usuario, correo, contraseña, nombre, microchip, teléfono y DNI con su letra), reunidos en el objeto `validadores` | No | `requisitosClave`, `validarUsuario`, `validarCorreo`, `validarClave`, `validarNombre`, `validarMicrochip`, `validarTelefono`, `letraDni`, `validarDni`, `validadores` |
+| `logica/paginacion.js` | `paginar`: los elementos de una página, la página corregida y el total | No | `paginar` |
+| `logica/busqueda.js` | Buscar sin mayúsculas ni tildes, esperar a que se deje de teclear y el texto del contador | No | `normalizarTexto`, `filtrarPorTexto`, `debounce`, `textoContador` |
+| `logica/filtros.js` | Filtrar los animales por estado y contar cuántos hay de cada uno | No | `ESTADOS_FILTRABLES`, `FILTRO_TODOS`, `filtrarPorEstado`, `contarPorEstado` |
+| `logica/pagina-url.js` | Leer y escribir `?pagina=` en la consulta de la dirección | No | `leerPagina`, `escribirPagina` |
+| `logica/fechas.js` | Fecha de hoy como `AAAA-MM-DD` y fecha corta `DD/MM/AAAA` | No | `fechaCorta`, `fechaDeHoy` |
+| `logica/normalizar-animal.js` | Pasa lo leído con `FormData` al objeto `Animal` que se guarda | No | `normalizarAnimal` |
+| `logica/progreso-ficha.js` | Cuántos datos obligatorios faltan en la ficha y cómo se dice | No | `CAMPOS_OBLIGATORIOS`, `datosPendientes`, `textoProgreso` |
+| `logica/resumen.js` | Frases de la portada del listado: animales a cargo y los que no tienen vacunas | No | `animalesActivos`, `nombresSinVacunas`, `textoResumen`, `textoPendiente` |
+| `logica/resumen-usuarios.js` | Frase de la portada de «Usuarios» | No | `textoResumenUsuarios` |
+| `componentes/avisos.js` | Evento propio `aviso`, su único oyente en `document` y el aviso guardado para la página siguiente | Sí | `CLAVE_AVISO`, `lanzarAviso`, `dejarAviso`, `iniciarAvisos` |
+| `componentes/proteccion.js` | Protección de las páginas por sesión y por rol, y «Cerrar sesión» | Sí | `protegerPagina`, `iniciarCierreSesion` |
+| `componentes/cabecera.js` | Nombre, rol e inicial en la cabecera; «Usuarios» solo para administradores | Sí | `iniciarCabecera` |
+| `componentes/validacion-formulario.js` | Validación en tiempo real de cualquier formulario | Sí | `AVISO_REVISAR`, `iniciarValidacion` |
+| `componentes/ver-clave.js` | El ojo que enseña u oculta la contraseña | Sí | `iniciarVerClave` |
+| `componentes/escena.js` | Cambia el animal y el color de la portada | Sí | `iniciarEscena` |
+| `componentes/pisadas.js` | Rastro de pisadas bajo el puntero | Sí | `iniciarPisadas` |
+| `componentes/controles-paginacion.js` | «Anterior», números y «Siguiente», con un solo oyente | Sí | `pintarControles`, `iniciarControles` |
+| `componentes/atajo-busqueda.js` | La tecla `/` lleva al buscador | Sí | `iniciarAtajoBusqueda` |
+| `componentes/transicion.js` | Pinta un cambio con `startViewTransition` si el navegador la tiene | Sí | `conTransicion` |
+| `componentes/tarjeta-animal.js` | Tarjeta del listado desde `#plantilla-animal`, y los textos de estado, especie, sexo y peso | Sí | `MAX_VACUNAS`, `ESTADOS`, `ESPECIES`, `SEXOS`, `textoPeso`, `textoVacunas`, `crearTarjeta` |
+| `componentes/perfil-animal.js` | Perfil lateral en el `<dialog id="perfil">` | Sí | `VACUNAS`, `textoFecha`, `rellenarPerfil`, `abrirPerfil`, `iniciarPerfil` |
+| `componentes/fila-usuario.js` | Chapa de un usuario desde `#plantilla-usuario` | Sí | `NOMBRES_ROL`, `crearFilaUsuario` |
+| `componentes/galeria-fotos.js` | Fotos de la especie elegida como botones de opción | Sí | `AYUDA_SIN_ESPECIE`, `AYUDA_CON_FOTOS`, `pintarGaleria`, `iniciarGaleriaFotos` |
+| `componentes/campos-condicionales.js` | Enseña u oculta (y activa o desactiva) la esterilización y la adopción | Sí | `mostrarCondicional`, `actualizarCondicionales`, `iniciarCamposCondicionales` |
+| `componentes/grupo-vacunas.js` | Grupo dinámico de 0 a 3 vacunas desde `#plantilla-vacuna` | Sí | `textoContador`, `crearFilaVacuna`, `iniciarGrupoVacunas` |
+| `componentes/cartilla.js` | La cartilla que se rellena sola mientras se escribe | Sí | `SIN_DATO`, `SIN_NOMBRE`, `NOMBRES_VACUNAS`, `crearSellos`, `iniciarCartilla` |
+| `componentes/rellenar-ficha.js` | Pone en el formulario los datos de un animal guardado | Sí | `rellenarFicha` |
+| `paginas/index.js` | Inicio de sesión | Sí | `iniciarAcceso` |
+| `paginas/registro.js` | Registro | Sí | `iniciarRegistro` |
+| `paginas/listado.js` | Listado de animales | Sí | `iniciarListado` |
+| `paginas/ficha.js` | Alta y edición de un animal | Sí | `FICHA_NO_ENCONTRADA`, `iniciarFicha` |
+| `paginas/usuarios.js` | Zona de administración | Sí | `iniciarUsuarios` |
+
+### Objetos y patrones de diseño
+
+No uso clases en la aplicación. Los objetos se hacen de tres formas, según lo que necesitan:
+
+- **Objetos literales congelados** para lo que no cambia: `ROLES`, `FOTOS`, `ESTADOS`, `ESPECIES` o el objeto `validadores`, con `Object.freeze` para que nadie los cambie sin querer.
+- **Objetos de datos en JSON** para lo que se guarda: un `Usuario`, una `Sesion` o un `Animal`. Solo tienen datos (están descritos con `@typedef`) y las funciones del módulo de datos los leen y los guardan.
+- **Funciones fábrica** para los componentes que tienen estado: `iniciarValidacion(formulario, opciones)` devuelve un objeto con sus métodos `{ validarTodo, validarCampo, reiniciar }`, e `iniciarGrupoVacunas(elementos, opciones)` devuelve `{ anadir }`. Lo que guardan dentro (los campos ya tocados en un `WeakSet`, el número de la siguiente fila de vacuna) vive en el cierre de la función y no se ve desde fuera: solo se puede cambiar con esos métodos.
+
+Además, hay objetos con métodos que se pasan como parámetro: el almacenamiento (`getItem`, `setItem` y `removeItem`, sea `localStorage`, `sessionStorage` o el `AlmacenFalso` de los tests, que sí es una clase) y la dirección del listado (`{ leer, guardar }`).
+
+Los patrones de diseño que uso:
+
+| Patrón | Dónde | Por qué |
+|--------|-------|---------|
+| **Inyección de dependencias** | Cada página se inicia con `iniciar…(documento, dependencias)`: por ejemplo, `iniciarFicha(document, { almacenSesion, almacenAnimales, navegar, busqueda, hoy })`. Los módulos de datos reciben el almacenamiento (`leerAnimales(almacen, usuario)`), y `registrarUsuario` y `crearAnimal` reciben la función que calcula el resumen o el `id` | Ningún módulo usa `localStorage`, `location` o la fecha de hoy por su cuenta: se los pasa quien lo llama. En la web se le pasa lo real (última línea de cada página) y en los tests, dobles. Así se puede probar una página entera sin tocar el almacenamiento del navegador ni navegar de verdad |
+| **Estrategia** | El objeto `validadores` de `logica/validadores.js` reúne una función por regla (`usuario`, `correo`, `clave`, `nombre`, `microchip`, `telefono` y `dni`). `iniciarValidacion` elige la de cada campo por su atributo: `validadores[campo.dataset.validar]?.(campo.value)`. Las reglas de cada página que miran otro campo van en `reglasExtra` (repetir la contraseña, fechas que no pueden ser anteriores al ingreso) | El componente de validación no sabe nada de ningún formulario: cambiar o añadir una regla es añadir una función al objeto y un `data-validar` en el HTML, sin tocar el componente. Los tres formularios usan el mismo |
+| **Observador** (eventos propios) | `lanzarAviso(elemento, mensaje, tipo)` lanza el `CustomEvent` `aviso` con burbuja y un único oyente en `document` lo pinta. El grupo de vacunas lanza `cambio-vacunas` y la cartilla lo escucha | Quien avisa no sabe quién lo muestra, y el grupo de vacunas no conoce la cartilla. Cualquier módulo puede avisar sin importar nada más que `lanzarAviso` |
+| **Función fábrica con estado privado** | `iniciarValidacion` y `iniciarGrupoVacunas` | Cada formulario tiene su propia validación, con su propia lista de campos tocados, sin variables globales |
+| **Delegación de eventos** | Lista de animales, de usuarios, filtros, paginación, vacunas, ojo de la contraseña y pisadas | Un oyente en el contenedor sirve para los elementos que se crean después. Está explicado en «Eventos» |
+
+### Cómo reciben las páginas lo que necesitan
+
+Cada módulo de página exporta su función `iniciar…` y, en su última línea, se llama a sí mismo con lo real del navegador. Por ejemplo, `js/paginas/listado.js`:
+
+```js
+iniciarListado(document, {
+  almacenSesion: sessionStorage,
+  almacenAnimales: localStorage,
+  // `replace`: la página protegida no se queda en el historial, así «Atrás» no vuelve a ella
+  navegar: (pagina) => location.replace(pagina),
+  direccion: {
+    leer: () => location.search,
+    // `replaceState`: cambiar de página no llena el historial, y «Atrás» sale del listado
+    guardar: (consulta) => history.replaceState(null, '', consulta),
+  },
+});
+```
+
+| Dependencia | En la web | En los tests de integración |
+|-------------|-----------|-----------------------------|
+| `almacenSesion` | `sessionStorage` | `new AlmacenFalso()` con una sesión escrita a mano (o sin ella) |
+| `almacenUsuarios`, `almacenAnimales` | `localStorage` | `new AlmacenFalso()` con usuarios o animales inventados |
+| `navegar` | `location.replace(pagina)` (en el registro, `location.assign`) | `vi.fn()`: el test comprueba a qué página iría sin salir de ella |
+| `direccion` (listado y usuarios) | `location.search` y `history.replaceState` | Un objeto con `leer` y `guardar` hechos con `vi.fn()` que recuerda la última consulta |
+| `busqueda` (ficha) | `location.search` | La cadena `'?id=a1'` |
+| `hoy` (ficha) | La fecha del equipo (`fechaDeHoy()`) | Una fecha fija, para que el `max` de las fechas no dependa del día en que se pasan los tests |
+| `resumir` (acceso y registro) | `resumirClave` (por defecto) | Se puede pasar un doble con `vi.fn()`, como en los tests de `usuarios.js` |
+
+Así, el test de la ficha carga `ficha.html` en happy-dom y llama a `iniciarFicha(document, { almacenSesion, almacenAnimales, navegar, hoy: HOY, busqueda })` con sus dobles: puede comprobar el objeto exacto que se guarda en el `AlmacenFalso` y que `navegar` se ha llamado con `'listado.html'`, sin depender de lo que haya en el navegador ni del día de hoy.
+
+### JSDoc y `npm run docs`
+
+Todos los módulos de `js/` empiezan con un comentario `@module` que dice para qué sirven y, en las páginas, qué HTML necesitan (sus `id` y sus atributos `data-*`). Cada función lleva su descripción en español, `@param` y `@returns` con sus tipos, y además:
+
+- `@typedef` de los datos: `Sesion`, `Usuario`, `Animal`, `Vacuna`, `Adopcion`, `Foto` y `Paginacion`, y de los objetos que devuelven los componentes (`ValidacionFormulario`, `GrupoVacunas`…);
+- `@listens` y `@fires` en las funciones que escuchan o lanzan eventos (`@fires aviso`, `@fires cambio-vacunas`, `@listens blur`…);
+- `@example` en las funciones puras, con lo que devuelven (`paginar(letras, 2, 2); // { elementos: ['c', 'd'], pagina: 2, totalPaginas: 3 }`).
+
+`npm run docs` ejecuta JSDoc con `jsdoc.json`: lee todo `js/`, usa este README como portada (`"readme": "README.md"`) y deja la documentación en HTML en `docs/`, que no se sube al repositorio (está en `.gitignore`). Se abre con `docs/index.html`.
 
 ## Cómo ejecutarlo
 
-<!-- Cómo abrir el proyecto en el Dev Container y ver la web, y cómo pasar los tests, la cobertura,
-     las pruebas de extremo a extremo, ESLint y Prettier, generar la documentación y preparar la web
-     publicable (`npm run build`). -->
+### En el Dev Container
+
+1. Clona el repositorio y ábrelo en VS Code (con Docker en marcha y la extensión *Dev Containers*).
+2. Elige **«Reopen in Container»** (o «Reabrir en el contenedor»). La primera vez construye la imagen de `.devcontainer/Dockerfile`: Node.js 24 sobre Debian 12, con Chromium para Playwright ya instalado. Al crearse, el contenedor ejecuta `npm install`.
+3. Cada vez que VS Code se conecta, el contenedor arranca `npx serve@14.2.6 --no-clipboard --listen 3901 .` y VS Code abre la web en **<http://localhost:3901>**.
+
+La web tiene que abrirse en `localhost` (o con HTTPS): el registro y el inicio de sesión calculan el resumen de la contraseña con `crypto.subtle`, que el navegador solo deja usar en un contexto seguro. Y siempre en el mismo puerto: el navegador guarda `localStorage` por dirección y puerto, así que las cuentas creadas en `localhost:3901` no se ven en `localhost:3902`. Para que VS Code no cambie de puerto sin avisar si el 3901 está ocupado, en mi configuración de usuario de VS Code tengo `"remote.portsAttributes": { "3901": { "requireLocalPort": true } }`.
+
+**Sin Docker:** con Node.js 24, `npm ci` en la carpeta del proyecto y `npx serve@14.2.6 --listen 3901 .` para ver la web.
+
+### Las órdenes
+
+Todas se ejecutan en la terminal del Dev Container, en la carpeta del proyecto. Son las mismas que usa el *workflow* de GitHub.
+
+| Orden | Qué hace |
+|-------|----------|
+| `npm test` | Pasa los tests unitarios (`tests/unitarios/`) y de integración (`tests/integracion/`) con Vitest y happy-dom |
+| `npm run coverage` | Lo mismo, midiendo la cobertura de las funciones puras. Escribe el resumen en la terminal y el informe en `coverage/index.html`, y falla si las líneas cubiertas bajan del 90 % |
+| `npm run e2e` | Pasa las pruebas de extremo a extremo de `e2e/` con Playwright en Chromium. Si no hay nada en el puerto 3901, arranca `serve` él solo; si ya está la web del Dev Container, la usa |
+| `BASE_URL=https://huellas-protectora-zeta.vercel.app npx playwright test e2e/humo.spec.js` | La prueba de humo contra la web publicada: con `BASE_URL`, Playwright no arranca ningún servidor y prueba esa dirección |
+| `npm run lint` | Revisa el código con ESLint y sus reglas propias |
+| `npm run format:check` | Comprueba con Prettier que el código está formateado (no cambia nada) |
+| `npm run format` | Formatea el código con Prettier |
+| `npm run docs` | Genera la documentación del JSDoc en `docs/` (se abre con `docs/index.html`) |
+| `npm run build` | Prepara la web publicable en `dist/`: las páginas, `css/`, `js/`, `img/` y el CSS de Bootstrap. Es lo que ejecuta Vercel |
+
+Antes de subir una rama paso `npm run format:check`, `npm run lint`, `npm test`, `npm run coverage`, `npm run e2e`, `npm run docs` y `npm run build`, y ninguna debe dar errores.
 
 ## Almacenamiento y sesión
 
-<!-- 1. Tabla con cada clave que usas: dónde está (localStorage o sessionStorage), qué guarda y un
-        ejemplo de su contenido.
-     2. Por qué cada dato va donde va.
-     3. Cómo guardas el rol y cómo proteges las páginas por sesión y por rol.
-     4. Por qué este inicio de sesión NO es seguro: qué podría hacer alguien con las DevTools y cómo
-        se hace en una aplicación real. -->
+### Las claves
+
+Todo se guarda como texto JSON (`JSON.stringify` al guardar y `JSON.parse` al leer) y todas las claves empiezan por `huellas.`, para no chocar con otra web que se sirva en la misma dirección (`localhost:3901`).
+
+| Clave | Dónde | Qué guarda | Ejemplo (inventado) |
+|-------|-------|------------|---------------------|
+| `huellas.usuarios` | `localStorage` | La lista de todos los usuarios: nombre, correo, rol y el **resumen** SHA-256 de su contraseña (nunca la contraseña) | `[{"usuario":"lola","correo":"lola@ejemplo.org","rol":"administrador","resumen":"f0ae454df9c168225c79645a272f0825e408fa8b0778c9f4da341a2e5ddb75d4"}]` (el resumen de `Huellas123`) |
+| `huellas.animales.<usuario>` | `localStorage` | Los animales de un usuario, uno por voluntario: `huellas.animales.lola`. El nombre va en minúsculas (`normalizarNombre`), así «Lola» y «lola» ven la misma lista | `[{"id":"3b241101-…","nombre":"Luna","especie":"perro","sexo":"hembra","ingreso":"2026-10-13","peso":18.4,"microchip":"941000024681357","foto":"perro-1","estado":"adoptado","esterilizado":true,"fechaEsterilizacion":"2026-10-20","adopcion":{"nombre":"Marta Prueba","dni":"12345678Z","telefono":null},"vacunas":[{"tipo":"rabia","fecha":"2026-10-15"}]}]` |
+| `huellas.sesion` | `sessionStorage` | Quién ha iniciado sesión en esta pestaña y con qué rol | `{"usuario":"lola","rol":"administrador"}` |
+| `huellas.aviso` | `sessionStorage` | Un aviso para la página siguiente («Te has registrado…»). La página siguiente lo lee, lo enseña y lo borra | `{"mensaje":"Has guardado la ficha de Luna.","tipo":"success"}` |
+
+### Por qué cada dato va donde va
+
+- **Usuarios y animales, en `localStorage`:** tienen que seguir ahí al cerrar el navegador y al día siguiente, como en una base de datos. Los animales van en una clave por usuario para que cada voluntario solo lea los suyos (`leerAnimales(almacen, usuario)` solo mira su clave) y para que borrar o editar uno no obligue a reescribir los de todos.
+- **La sesión, en `sessionStorage`:** tiene que acabar al cerrar la pestaña, como pide el enunciado. Además, cada pestaña tiene la suya, así que dos personas que comparten el ordenador no heredan la sesión de la otra al abrir una pestaña nueva.
+- **El aviso, en `sessionStorage`:** solo tiene que durar un salto de página. Al navegar se pierde todo lo que hay en la página actual, así que se deja guardado, `iniciarAvisos` lo recoge en la página siguiente y lo borra enseguida.
+
+**A prueba de datos estropeados.** Cualquiera puede escribir lo que quiera en el almacenamiento desde las DevTools. Por eso las funciones que leen nunca se fían: `leerSesion` devuelve `null` si lo guardado no es JSON, no es un objeto, le falta el usuario o el rol no es uno de los dos; `leerUsuarios` y `leerAnimales` devuelven `[]` si no es una lista y descartan los elementos que no tienen la forma mínima (un usuario sin un resumen de 64 caracteres hexadecimales, un animal sin `id` o sin `vacunas`). Todo va dentro de `try … catch`, así que la página no se rompe: con una sesión estropeada se vuelve a `index.html` como si no hubiera sesión. Los tests de sesión, usuarios y animales prueban estos casos.
+
+### Rol y protección
+
+- **El rol se guarda en dos sitios.** El de verdad está en la lista de usuarios (`huellas.usuarios`). Al entrar o registrarse, una copia va a la sesión (`guardarSesion(sessionStorage, { usuario, rol })`), para que la cabecera sepa si enseñar «Usuarios» sin leer la lista entera. El primer usuario que se registra es administrador (`usuarios.length === 0`) y los demás, usuarios.
+- **Protección por sesión.** Cada página privada empieza con `protegerPagina(leerSesion(almacenSesion), { almacenSesion, navegar })`. Sin sesión, va a `index.html` con `location.replace`, así la página protegida no se queda en el historial y «Atrás» no vuelve a ella. Para que no se vea ni un instante, el CSS oculta las páginas privadas (`.privada:not([data-sesion-comprobada])`) hasta que el JavaScript comprueba la sesión y marca el `<body>`.
+- **Protección por rol.** `usuarios.html` pasa además `soloAdministradores: true`: quien no es administrador vuelve al listado con el aviso «Solo los administradores pueden entrar en «Usuarios».». Antes, `comprobarPermiso` pone la sesión al día con el rol guardado en la lista (`rolDeUsuario`): si otro administrador te ha quitado el rol, o has cambiado a mano el de tu sesión, no entras. Lo mismo antes de cada cambio de rol.
+- **Siempre queda un administrador.** Tu propio botón está desactivado con una nota que explica por qué, `alternarRol` no cambia tu rol aunque alguien quite el `disabled` con las DevTools, y `cambiarRol` no le quita el rol al último administrador.
+- **«Cerrar sesión»** borra `huellas.sesion`, deja un aviso y vuelve a `index.html`.
+
+### Por qué este inicio de sesión NO es seguro
+
+Es una simulación: no hay servidor, y todo lo que decide quién eres y qué puedes hacer está en el navegador de quien usa la web. Lo comprobé escribiendo en el almacenamiento como se haría desde las DevTools (pestaña *Application*):
+
+- **Entrar como otra persona sin su contraseña.** Con `sessionStorage.setItem('huellas.sesion', '{"usuario":"lola","rol":"usuario"}')` y recargando `listado.html`, se ven y se pueden editar o borrar los animales de lola. La contraseña solo se comprueba al iniciar sesión; después, la página se fía de lo que dice la sesión.
+- **Hacerse administrador.** Cambiar solo el rol de la sesión enseña el enlace «Usuarios», pero al entrar la página mira la lista guardada y devuelve al listado. Basta con cambiar también el `rol` en `huellas.usuarios` (`localStorage`) para entrar y cambiar el rol de cualquiera.
+- **Leer los datos de todos.** Los animales de todos los voluntarios, sus correos y los resúmenes de las contraseñas están a la vista en `localStorage`. El resumen SHA-256 no se puede «deshacer», pero no lleva sal y se calcula muy deprisa: una contraseña corriente se encuentra probando una lista de contraseñas habituales y comparando resúmenes.
+- **Saltarse lo que hace el JavaScript.** Quitar el `disabled` de un botón, quitar `novalidate` o llamar a las funciones desde la consola: cualquier comprobación hecha solo en el navegador se puede esquivar.
+
+**Cómo se hace en una aplicación real:** la contraseña viaja por HTTPS a un servidor, que guarda su resumen con un algoritmo lento y con sal (bcrypt o Argon2) y la comprueba él. Si es correcta, crea la sesión en el servidor y al navegador solo le da un identificador aleatorio en una *cookie* `HttpOnly` (el JavaScript no la puede leer), `Secure` (solo por HTTPS) y `SameSite`, o un *token* firmado que no se puede cambiar sin que se note. Los datos están en la base de datos del servidor, y **el servidor comprueba en cada petición** quién eres y si tu rol te deja hacer eso. Lo que hace el navegador (ocultar «Usuarios», desactivar un botón) es solo comodidad para quien lo usa, nunca la protección.
 
 ## Funcionalidad y formularios
 
-<!-- Una subsección por parte de la aplicación (sesión y registro, listado y paginación, ficha,
-     zona de administración): qué hace y cómo lo has resuelto. Incluye:
-     - cómo lees los datos (FormData: get, getAll), cómo creas y numeras el grupo dinámico, cómo
-       funciona el campo condicional, qué atributos pones desde el código y cómo rellenas el
-       formulario al editar;
-     - la validación: cuándo validas cada campo, de dónde salen los mensajes (validity,
-       setCustomValidity y tus validadores), qué haces para que los errores sean accesibles y cómo
-       evitas el doble envío;
-     - las expresiones regulares: tabla con cada una, en qué validador está, qué acepta (un ejemplo)
-       y qué significan sus partes y sus flags; qué parte de la validación hace la expresión y qué
-       parte el código. -->
+### Sesión y registro
+
+**Registro (`registro.html`, `js/paginas/registro.js`).** Mientras se escribe la contraseña, un oyente de `input` en `#clave` llama a `requisitosClave(clave)`, que devuelve `{ longitud, minuscula, mayuscula, cifra }` con `true` o `false`, y marca cada `li[data-requisito]` con `data-cumple="true"` o `"false"`. El CSS pone la huella en los que se cumplen y enciende un dedo de la huella del formulario por cada uno: el código no escribe estilos. Al enviar sin errores, `registrarUsuario` comprueba que el nombre no esté ocupado (sin distinguir mayúsculas), calcula el resumen de la contraseña con `resumirClave` (es asíncrono: `await`) y guarda el usuario; si es el primero, con el rol de administrador. Después guarda la sesión, deja el aviso «Te has registrado, …» para la página siguiente y va al listado.
+
+**Inicio de sesión (`index.html`, `js/paginas/index.js`).** Si ya hay sesión, `iniciarAcceso` va directamente al listado. Si no, al enviar, `comprobarCredenciales` busca al usuario y compara el resumen de lo escrito con el guardado. Si no coincide, avisa «El usuario o la contraseña no son correctos.» (sin decir cuál de los dos falla), vacía la contraseña y le da el foco. Si coincide, guarda la sesión, deja el aviso «Hola de nuevo, …» y va al listado con `location.replace`, para que «Atrás» no vuelva al formulario.
+
+### Listado y paginación
+
+**El listado (`listado.html`, `js/paginas/listado.js`).** Cada vez que algo cambia, `pintar()` hace siempre lo mismo, en este orden: lee los animales del usuario, deja los que coinciden con el buscador (`filtrarPorTexto`, por nombre, especie y microchip, sin mayúsculas ni tildes) y con el filtro de estado (`filtrarPorEstado`), y le pide a `paginar(encontrados, paginaActual, 6)` los de la página. Con lo que devuelve:
+
+- crea las tarjetas copiando el `<template id="plantilla-animal">` (`plantilla.content.cloneNode(true)`), las rellena con `textContent` y atributos (`data-estado`, `data-fondo`, `data-lado`, `data-vacunas`, el `href` de «Editar» con `URLSearchParams`) y las pone todas a la vez con `lista.replaceChildren(...)`;
+- vuelve a crear los controles con `pintarControles`: «Anterior», un botón por página y «Siguiente», con `data-pagina`, `disabled` en los extremos y `aria-current="page"` en la actual. Con una sola página se ocultan con `hidden`;
+- escribe el contador («3 animales», de todas las páginas), las cifras de cada filtro, el saludo y el aviso de los animales sin vacunas.
+
+**La página va en la dirección.** Al empezar, `leerPagina(location.search)` lee `?pagina=` con `URLSearchParams`; al pintar, `escribirPagina` la escribe ya corregida y `history.replaceState` cambia la dirección sin recargar ni llenar el historial. Así, al recargar sigues en la misma página, y `?pagina=99` o `?pagina=abc` enseñan la última o la primera, porque `paginar` corrige cualquier número a una página que existe.
+
+**Buscador, filtros y perfil.** El buscador espera 250 ms sin teclear (`debounce`) y vuelve a la página 1; la tecla `/` lleva el foco a él. Los cuatro filtros son botones con `aria-pressed`. La foto de cada tarjeta abre el perfil en un `<dialog>` con `showModal()`, y «Borrar» abre otro `<dialog>` de confirmación: solo si su `returnValue` es `confirmar` se borra, se repinta y se avisa. Buscar, filtrar y cambiar de página se pintan dentro de `document.startViewTransition` cuando el navegador lo tiene (`conTransicion`).
+
+### Ficha
+
+**Lectura con `FormData`.** Al guardar, `normalizarAnimal(new FormData(formulario))` convierte lo escrito en el objeto `Animal`:
+
+- `datos.get('nombre')`, `datos.get('peso')`… devuelven el valor de cada campo por su `name`, o `null` si el campo no se envía. Con eso se quitan los espacios de los lados (`trim`), el peso pasa a número (`Number`) y la casilla a `true` o `false` (`datos.get('esterilizado') !== null`).
+- Las vacunas se leen con **`getAll`**: todas las filas tienen campos con el mismo `name`, así que `datos.getAll('vacunaTipo')` y `datos.getAll('vacunaFecha')` devuelven dos listas en el orden de la ficha, y se juntan por su posición en `{ tipo, fecha }`.
+- Los datos del adoptante se juntan en `adopcion` solo si el estado es «Adoptado»; si no, `adopcion` vale `null`.
+
+La cartilla también lee el formulario con `FormData` cada vez que cambia algo, y cuenta los datos obligatorios que faltan para su barra `<progress>`.
+
+**Grupo dinámico de vacunas (`js/componentes/grupo-vacunas.js`).** «Añadir vacuna» copia el `<template id="plantilla-vacuna">`, que no lleva `id` porque se copia varias veces. Al copiarlo, `crearFilaVacuna(plantilla, numero)` pone `id="vacuna-tipo-2"` y `id="vacuna-fecha-2"`, enlaza cada etiqueta con `htmlFor` y cada campo con su caja de error con `aria-describedby="error-vacuna-tipo-2"`. El número sale de un contador, `siguiente`, que solo sube: si se quita la fila 2 y se añade otra, la nueva es la 4. Así nunca se repite un `id`, aunque se quiten filas del medio. Con 3 filas, «Añadir vacuna» se desactiva (`disabled`) y el texto `#contador-vacunas` dice «3 de 3 vacunas». Cada fila se quita con su botón (un solo oyente en el grupo, con `closest`) y, al añadir o quitar, el grupo lanza el evento `cambio-vacunas` para que la cartilla se entere.
+
+**Campos condicionales (`js/componentes/campos-condicionales.js`).** La fecha de esterilización depende de la casilla «Está esterilizado» y los datos del adoptante, del estado «Adoptado». Un oyente de `change` en el formulario llama a `mostrarCondicional(bloque, visible)`, que pone `hidden` en el bloque y `disabled` en sus campos. Un campo desactivado no se valida (`willValidate` es `false`) y `FormData` no lo lee, así que lo escrito en un bloque oculto no se guarda; pero tampoco se borra, y al volver a marcar la opción aparece con lo que tenía.
+
+**Atributos que pone el código.** El HTML lleva `required`, `minlength`, `maxlength`, `min`, `max`, `step` y `pattern` fijos. Lo que depende del momento lo pone el JavaScript:
+
+- `max` con la fecha de hoy (`fechaDeHoy()`, en la hora del equipo) en la fecha de ingreso, la de esterilización y la de cada vacuna, porque no pueden ser futuras;
+- `id`, `htmlFor` y `aria-describedby` de cada vacuna;
+- `disabled` y `hidden` de los condicionales, de la galería de fotos sin especie y de «Añadir vacuna»;
+- `data-fondo` y `data-lado` de las fotos de la galería y de la cartilla;
+- `noValidate = true` en el formulario, `aria-invalid` en los campos con error y `aria-busy` mientras se guarda.
+
+**Editar.** `ficha.html?id=…` lee el `id` con `new URLSearchParams(location.search).get('id')` y busca el animal con `buscarAnimal` entre los del usuario; si no lo encuentra, vuelve al listado con un aviso de error. Si lo encuentra, cambia el título y rellena el formulario: `rellenarFicha` pone `value` y `checked` en cada campo (dar valor a `campos.sexo.value` marca el botón de opción que lo tiene), `pintarGaleria` pinta las fotos de su especie con la suya marcada y `vacunas.anadir(vacuna)` crea una fila por vacuna. Como cambiar un valor desde el código no lanza `input` ni `change`, después se llama a mano a `actualizarCondicionales()` y `actualizarCartilla()`. Al guardar, `editarAnimal` sustituye los datos y conserva el `id`, así que no se duplica.
+
+### Zona de administración
+
+`usuarios.html` (`js/paginas/usuarios.js`) solo deja entrar a administradores (ver «Almacenamiento y sesión»). Pinta a cada usuario como una chapa copiada de `<template id="plantilla-usuario">`, con `data-rol` para el color. Usa los mismos módulos que el listado para buscar (por usuario y correo), paginar de seis en seis con `?pagina=` en la dirección y el atajo `/`: no tiene código propio de búsqueda ni de paginación.
+
+El botón de cada chapa da o quita el rol de administrador, con un solo oyente en la lista. Tu propio botón está desactivado y su nota explica por qué (`aria-describedby`); `cambiarRol` tampoco le quita el rol al último administrador. Después de cambiar un rol se repinta, el foco vuelve al botón de esa persona y se avisa.
+
+### La validación
+
+La hace un único componente, `js/componentes/validacion-formulario.js`, que usan los tres formularios: `iniciarValidacion(formulario, { reglasExtra, mensajes, alEnviar })`.
+
+**Cuándo se valida cada campo.**
+
+1. **Al salir de él por primera vez** (`blur`, escuchado en captura en el formulario). Así el error no salta mientras se escribe por primera vez.
+2. **Desde entonces, con cada cambio** (`input`): el error desaparece en cuanto se corrige. También se vuelven a mirar los campos tocados que dependen de este (si cambias la contraseña, la repetición; si cambias el ingreso, las fechas de esterilización y de las vacunas).
+3. **Al enviar** (`submit`): `validarTodo()` valida todos los campos, sin pararse en el primero, y los da por tocados.
+
+**De dónde sale cada mensaje.** `calcularMensaje(campo)` mira, en este orden:
+
+1. `campo.setCustomValidity('')` para empezar limpio; si el campo está desactivado (`!campo.willValidate`), no hay error.
+2. Si está vacío y es obligatorio (`validity.valueMissing`), el texto propio de la página para ese campo («Escribe el nombre del animal.», en `MENSAJES_FICHA` o `MENSAJES_REGISTRO`) o uno general.
+3. El validador de su `data-validar` en el objeto `validadores` (`validadores.dni('12345678A')` → «La letra no corresponde al número del DNI.»).
+4. La regla extra de la página, si la tiene (`'repetir-clave'`, `fechaEsterilizacion`, `vacunaFecha`).
+5. Lo que el navegador ya ha visto en `validity` gracias a los atributos del HTML: `typeMismatch`, `badInput`, `rangeUnderflow`, `rangeOverflow`, `tooShort`, `tooLong`, `patternMismatch` y `stepMismatch`, con el texto propio de la página o uno general («El valor máximo es 100.»).
+
+El mensaje que sale se escribe en la caja de error del campo y se pasa a `campo.setCustomValidity(mensaje)`. Así `formulario.checkValidity()` y `campo.validity.valid` dicen lo mismo que se ve en la pantalla. Los formularios llevan `novalidate`, así que el navegador no saca sus globos: todos los textos están en español y dicen cómo corregirlo.
+
+**Errores accesibles.**
+
+- Cada campo apunta a su caja `.invalid-feedback` con `aria-describedby`, así que un lector de pantalla lee el error al llegar al campo. En los grupos de opciones (sexo, estado, foto) el `aria-describedby` está en el `<fieldset>`.
+- El campo con error lleva `aria-invalid="true"` además de la clase `is-invalid` de Bootstrap: el error no se dice solo con el color.
+- Al enviar con errores, el aviso «Revisa los campos marcados en rojo.» sale en `#avisos` (`role="status"`, `aria-live="polite"`) y **el foco va al primer campo con error** (`formulario.querySelector('[aria-invalid="true"]').focus()`).
+- El botón de enviar nunca se desactiva por los errores: se puede pulsar y te dice qué falta.
+
+**Sin doble envío.** En acceso, registro y ficha, la función que guarda empieza con `if (enviando) return;` y pone `enviando = true`, desactiva el botón y marca el formulario con `aria-busy="true"`. Un segundo clic o un Intro mientras se calcula el resumen de la contraseña (que es asíncrono) o mientras se guarda no hace nada. Si el acceso falla, se quita la marca para poder volver a intentarlo.
+
+### Expresiones regulares
+
+Están en `js/logica/validadores.js` (salvo las tres últimas filas). Todas llevan `^` al principio y `$` al final: la regla tiene que cumplirla el texto **entero**, no solo un trozo.
+
+| Expresión | Dónde | Acepta (inventado) | Qué significan sus partes |
+|-----------|-------|--------------------|---------------------------|
+| `/^\p{L}[\p{L}\d_.-]{2,19}$/u` | `validarUsuario` | `lola_23` | `\p{L}`: una letra de cualquier idioma (también `ñ` o `á`). Después, de 2 a 19 (`{2,19}`) letras, cifras (`\d`), `_`, `.` o `-`. En total, de 3 a 20 caracteres. La bandera **`u`** (Unicode) es la que hace que funcione `\p{L}` |
+| `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` | `validarCorreo` | `lola@ejemplo.org` | `[^\s@]+`: uno o más caracteres que no son espacio ni `@`. Después una `@`, otro trozo, un punto (`\.`, escapado porque `.` solo significa «cualquier carácter») y otro trozo |
+| `/^\p{L}[\p{L} '-]{1,29}$/u` | `validarNombre` (animal y adoptante) | `Toñi d'Ávila` | Empieza por una letra y sigue con 1 a 29 letras, espacios, apóstrofos o guiones: de 2 a 30 caracteres. Bandera `u` por `\p{L}` |
+| `/^\d{15}$/` | `validarMicrochip` (y `pattern="\d{15}"` en el HTML) | `941000024681357` | Exactamente 15 cifras |
+| `/^[679]\d{8}$/` | `validarTelefono` | `612345678` | Un 6, un 7 o un 9 (`[679]`) y 8 cifras más |
+| `/^\d{8}[A-Z]$/` | `validarDni` | `12345678Z` | 8 cifras y una letra mayúscula |
+| `/^.{8,}$/u` | `requisitosClave`: longitud | `Huellas123` | 8 caracteres o más, sin máximo (`{8,}`). Con `u`, una letra con tilde o un emoji cuentan como un carácter |
+| `/\p{Ll}/u` | `requisitosClave`: minúscula | `huellas` | Una letra minúscula de cualquier idioma. Sin `^` ni `$`: basta con que haya una en cualquier sitio |
+| `/\p{Lu}/u` | `requisitosClave`: mayúscula | `Huellas` | Una letra mayúscula (`Ñ` también) |
+| `/\d/` | `requisitosClave`: cifra | `clave1` | Una cifra en cualquier sitio |
+| `/\p{M}/gu` | `normalizarTexto` (`logica/busqueda.js`) | — | Las marcas sueltas (tildes y diéresis) que deja `normalize('NFD')`. La bandera **`g`** hace que `replace` las quite todas, no solo la primera |
+| `/^(\d{4})-(\d{2})-(\d{2})$/` | `fechaCorta` (`logica/fechas.js`) | `2026-10-13` | Una fecha `AAAA-MM-DD`; los paréntesis guardan año, mes y día para escribirla como `13/10/2026` |
+| `/^[0-9a-f]{64}$/` | `esUsuario` (`datos/usuarios.js`) | — | Un resumen SHA-256: 64 caracteres hexadecimales. Sirve para descartar usuarios estropeados al leer |
+
+**Qué hace la expresión y qué hace el código.** La expresión solo comprueba la **forma** del texto. Lo demás lo hace el código:
+
+- **Los espacios de los lados** los quita el validador con `trim()` antes de probar la expresión, y también `normalizarAnimal` antes de guardar.
+- **El campo vacío** no es asunto del validador (devuelve `''`): lo comprueba `required` en el HTML, con su propio mensaje.
+- **La letra del DNI:** la expresión solo dice que hay 8 cifras y una letra. `letraDni(numero)` calcula la que toca con `'TRWAGMYFPDXBNJZSQVHLCKE'[Number(numero) % 23]` y `validarDni` la compara: `12345678Z` vale y `12345678A` tiene la forma bien pero la letra mal.
+- **La contraseña** no es una expresión, sino cuatro, una por requisito: así se puede marcar cada uno por separado mientras se escribe, y `validarClave` exige que se cumplan los cuatro (`every(Boolean)`).
+- **Lo que depende de otro dato** tampoco es una expresión: que el usuario no esté ocupado (`existeUsuario`), que las contraseñas coincidan y que una fecha no sea futura ni anterior al ingreso (las fechas `AAAA-MM-DD` se comparan como texto).
 
 ## Eventos
 
@@ -208,30 +565,126 @@ En los formularios hago algo parecido sin `closest`: un oyente en el `<form>` pa
 
 ## Pruebas y cobertura
 
+### La pirámide
+
 | Tipo | Fichero | Qué prueba | Tests |
 |------|---------|------------|------:|
 | Unitario | `tests/unitarios/sesion.test.js` | El módulo de sesión con `AlmacenFalso` y con `sessionStorage`: guardar y leer, que no guarda la contraseña, borrar y diez formas de datos estropeados | 31 |
 | Unitario | `tests/unitarios/usuarios.test.js` | El módulo de usuarios con `AlmacenFalso`: el primero es administrador, nombres repetidos, contraseña correcta e incorrecta, que solo se guarda el resumen y los datos estropeados | 20 |
-| Unitario | `tests/unitarios/validadores.test.js` | Los validadores del registro con tablas `it.each`: casos válidos con los límites (3 y 20 caracteres, 8 en la contraseña, tildes y ñ) y al menos un caso no válido por cada regla, con su motivo | 40 |
+| Unitario | `tests/unitarios/animales.test.js` | El módulo de animales con `AlmacenFalso` y `generarId` sustituido por un `vi.fn()` (así se sabe qué `id` sale): la clave de cada usuario, leer, buscar, dar de alta, editar sin duplicar y borrar, que un usuario no ve los animales de otro y los datos estropeados | 70 |
+| Unitario | `tests/unitarios/validadores.test.js` | Los validadores del registro y de la ficha con tablas `it.each`: casos válidos con los límites (3 y 20 caracteres, 8 en la contraseña, tildes y ñ) y al menos un caso no válido por cada regla, con su motivo; la letra de control del DNI | 108 |
+| Unitario | `tests/unitarios/paginacion.test.js` | `paginar`: la primera y la última página, páginas que no existen (0, negativas, 99, decimales, texto, `NaN`), la lista vacía, cuántas páginas hay, el error si `porPagina` no vale y que no cambia la lista | 45 |
+| Unitario | `tests/unitarios/clave.test.js` | El `resumirClave` real con resúmenes conocidos (los tests de usuarios lo sustituyen por un doble) | 3 |
 | Integración | `tests/integracion/proteccion-rol.test.js` | `usuarios.html` real en happy-dom con `AlmacenFalso` y la navegación sustituida por `vi.fn()`: quien no es administrador va a `listado.html` con el aviso de error y no ve nada, sin sesión (o con una estropeada) va a `index.html`, la sesión de administrador que ya no vale según la lista guardada también va al listado, y el administrador se queda y ve la lista | 15 |
 | Integración | `tests/integracion/listado.test.js` | `listado.html` real en happy-dom con `AlmacenFalso` y dobles de navegación y dirección: búsqueda con el debounce de 250 ms (`vi.useFakeTimers()`), cambio de página y `?pagina`, contador y mensajes vacíos, filtros por estado y borrado con el diálogo | 37 |
-| Integración | `tests/integracion/ficha.test.js` | `ficha.html` real en happy-dom con `AlmacenFalso` y dobles de navegación, de la fecha de hoy y de la dirección (`?id`): la validación al salir y al escribir con el mensaje de cada campo (tabla «La entidad»), los condicionales y las vacunas, el envío con errores (no guarda, avisa y lleva el foco al primer error), el envío válido comparando con `toEqual` el objeto completo guardado (adoptado y no adoptado, con vacunas), sin doble envío, y la edición con `?id` sin duplicar | 58 |
+| Integración | `tests/integracion/ficha.test.js` | `ficha.html` real en happy-dom con `AlmacenFalso` y dobles de navegación, de la fecha de hoy y de la dirección (`?id`): la validación al salir y al escribir con el mensaje de cada campo (tabla «La entidad»), los condicionales y las vacunas, el envío con errores (no guarda, avisa y lleva el foco al primer error), el envío válido comparando con `toEqual` el objeto completo guardado (adoptado y no adoptado, con vacunas), sin doble envío, y la edición con `?id` sin duplicar | 59 |
 | Extremo a extremo | `e2e/sesion.spec.js` (con `e2e/ayudas.js`) | El recorrido de la sesión en Chromium: el primer usuario se registra y ve «Usuarios», cierra sesión y vuelve a entrar, contraseña incorrecta, un segundo usuario normal sin «Usuarios», acceso sin sesión y con sesión | 6 |
 | Extremo a extremo | `e2e/crud.spec.js` (con `e2e/ayudas.js`) | El recorrido del CRUD en Chromium: dar de alta un animal rellenando la ficha completa (especie, foto, estado, esterilización y vacuna) y verlo en el listado, abrirlo desde «Editar» con todos sus datos, editarlo sin duplicarlo, cancelar el borrado y borrarlo con confirmación; en cada paso se recarga la página para comprobar que lo guardado sigue ahí | 5 |
 | Extremo a extremo | `e2e/humo.spec.js` | La prueba de humo: la página de inicio responde, tiene su título «Iniciar sesión \| Huellas» y muestra el formulario de acceso (usuario, contraseña y «Entrar»). No crea datos ni depende del almacenamiento, así que se ejecuta sola, en local o contra la web publicada con `BASE_URL`: `npx playwright test e2e/humo.spec.js` | 3 |
 
-Son unitarios porque prueban módulos de datos sin DOM: reciben el almacenamiento como parámetro y se les da un `AlmacenFalso`. La función que calcula el resumen de la contraseña también se puede sustituir por un doble (`vi.fn`).
+En total, `npm test` pasa **388** tests unitarios y de integración en 9 ficheros, y `npm run e2e`, **14** pruebas de extremo a extremo en 3 ficheros.
 
-**Cobertura:** `npm run coverage` mide solo las funciones puras (`js/logica/validadores.js` y `js/logica/paginacion.js`) y exige al menos un 90 % de líneas (`thresholds` en `vitest.config.js`): si baja, el comando falla y la CI se pone en rojo. Hoy llega al 100 % de líneas, ramas y funciones en los dos ficheros. Quitar los tests de un validador la hace bajar: comprobado con los tests de validadores y de animales desactivados, la cobertura cayó al 32 % y el comando falló con el 90 % sin cumplir.
+**Por qué cada cosa va en su nivel:**
 
-<!-- 1. Tabla de la pirámide: tipo (unitario, de integración o de extremo a extremo), fichero,
-        qué prueba y cuántos tests tiene. Por qué cada cosa se prueba en ese nivel y no en otro.
-     2. Cómo simulas al usuario (eventos, requestSubmit), los servicios (AlmacenFalso, el resumen
-        de la contraseña, la navegación) y el tiempo (temporizadores falsos).
-     3. Cómo se ejecutan las mismas pruebas de extremo a extremo con serve y contra la web
-        desplegada (BASE_URL).
-     4. Pega la salida de `npm run coverage` (con el resumen de la cobertura) y de `npm run e2e`.
-        Explica qué umbral has puesto, a qué ficheros y qué queda sin probar y por qué. -->
+- **Unitario:** los módulos de datos y la lógica pura. No usan el DOM: reciben el almacenamiento como parámetro (se les da un `AlmacenFalso`) o solo trabajan con lo que reciben. Son los más rápidos (milisegundos) y los que dicen exactamente qué regla falla, así que ahí van los muchos casos: cada límite de cada validador, cada página que no existe, cada forma de dato estropeado.
+- **Integración:** una página entera con todos sus módulos juntos, en happy-dom. Prueban lo que ningún módulo hace solo: que el `blur` llegue a la validación y salga el mensaje en su caja, que el envío guarde el objeto correcto, que la búsqueda espere 250 ms y repinte, que la protección por rol no deje ver nada. No necesitan un navegador de verdad ni guardan nada en él, porque las páginas reciben sus dependencias como parámetros.
+- **De extremo a extremo:** pocos recorridos completos, como los haría una persona, en Chromium de verdad y con `localStorage` y `sessionStorage` reales: registrarse, entrar, salir, dar de alta, editar y borrar, recargando para comprobar que lo guardado sigue ahí. Son los más lentos (segundos) y los únicos que prueban lo que happy-dom no tiene: el CSS, la navegación entre páginas y el `step` de los decimales del peso. Por eso no repiten los casos raros: esos ya están en los niveles de abajo.
+
+### Cómo se simulan el usuario, los servicios y el tiempo
+
+- **El usuario**, en los tests de integración (`tests/pagina.js` y cada test): `escribir(campo, valor)` cambia el valor y lanza `input` con burbuja, como al teclear; `salir(campo)` lanza `blur`, que no sube y la validación recibe en captura; `elegir(lista, valor)` lanza `input` y `change`, como el navegador al cambiar una lista; los clics son `boton.click()`, y el envío es `formulario.requestSubmit()`, que lanza `submit` igual que el botón o Intro (`submit()` se lo saltaría). En los E2E, Playwright hace clics, escribe y pulsa Tab de verdad, y busca cada elemento por su rol y su etiqueta (`getByRole`, `getByLabel`).
+- **Los servicios:** el almacenamiento es un `AlmacenFalso` (un `Map` con `getItem`, `setItem` y `removeItem`); la navegación es `navegar: vi.fn()`, y el test comprueba con qué página se ha llamado (`expect(navegar).toHaveBeenCalledExactlyOnceWith('index.html')`); la dirección del listado es un objeto `{ leer, guardar }` hecho con `vi.fn()`; en los tests de usuarios, el resumen de la contraseña es `vi.fn(async () => 'a'.repeat(64))`, y en los de animales, `generarId` también es un `vi.fn()`.
+- **El tiempo:** el buscador del listado se prueba con `vi.useFakeTimers()` y `vi.advanceTimersByTime(249)` y `(1)`: no busca antes de 250 ms y sí justo después, sin esperar de verdad. La ficha recibe la fecha de hoy como parámetro (`hoy: HOY`), así que el `max` de las fechas no depende del día en que se pasan los tests.
+
+### Las mismas pruebas E2E con `serve` y contra la web desplegada
+
+`playwright.config.js` lee la variable `BASE_URL`:
+
+- **Sin ella** (en mi equipo y en el trabajo `E2E` de `ci.yml`), arranca `npx serve@14.2.6 --listen 3901 .` y prueba `http://localhost:3901`. Si la web del Dev Container ya está en ese puerto, la reutiliza (`reuseExistingServer`).
+- **Con ella** (`despliegue.yml` y el trabajo `Humo` de `release.yml`), no arranca nada y prueba esa dirección: `BASE_URL=https://huellas-protectora-zeta.vercel.app npx playwright test e2e/humo.spec.js`.
+
+Para que valgan en los dos sitios, las pruebas usan direcciones relativas (`page.goto('/registro.html')`) y buscan los elementos por lo que se lee en la página, no por cómo está montada. Cada prueba empieza con un contexto nuevo de Playwright, con el almacenamiento vacío, así que no dependen unas de otras ni de lo que haya en la web desplegada. Contra la web desplegada salieron dos carreras que con `serve` no salían (las cuento en «Integración continua» y en «Despliegue continuo»): por eso las pruebas de alta y de edición esperan a que la ficha esté preparada antes de escribir.
+
+### Salida de `npm run coverage`
+
+```text
+> mi-aplicacion@1.0.0 coverage
+> vitest run --coverage
+
+ RUN  v5.1.0 /work
+      Coverage enabled with v8
+
+ ✓ tests/unitarios/usuarios.test.js (20 tests) 19ms
+ ✓ tests/unitarios/animales.test.js (70 tests) 25ms
+ ✓ tests/unitarios/clave.test.js (3 tests) 7ms
+ ✓ tests/unitarios/validadores.test.js (108 tests) 13ms
+ ✓ tests/integracion/proteccion-rol.test.js (15 tests) 207ms
+ ✓ tests/integracion/listado.test.js (37 tests) 759ms
+ ✓ tests/unitarios/sesion.test.js (31 tests) 6ms
+ ✓ tests/unitarios/paginacion.test.js (45 tests) 7ms
+ ✓ tests/integracion/ficha.test.js (59 tests) 1716ms
+
+ Test Files  9 passed (9)
+      Tests  388 passed (388)
+   Start at  15:45:57
+   Duration  6.61s (environment 89%, tests 7%, import 2%, worker 1%, transform 1%)
+
+ % Coverage report from v8
+----------------|---------|----------|---------|---------|-------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------|---------|----------|---------|---------|-------------------
+All files       |     100 |      100 |     100 |     100 |
+ paginacion.js  |     100 |      100 |     100 |     100 |
+ validadores.js |     100 |      100 |     100 |     100 |
+----------------|---------|----------|---------|---------|-------------------
+```
+
+### Salida de `npm run e2e`
+
+```text
+> mi-aplicacion@1.0.0 e2e
+> playwright test
+
+Running 14 tests using 3 workers
+
+  ✓   1 [chromium] › e2e/humo.spec.js:12:3 › Prueba de humo › la página de inicio responde (236ms)
+  ✓   4 [chromium] › e2e/humo.spec.js:18:3 › Prueba de humo › la página de inicio tiene su título (180ms)
+  ✓   5 [chromium] › e2e/humo.spec.js:24:3 › Prueba de humo › la página de inicio muestra el formulario de inicio de sesión (177ms)
+  ✓   3 [chromium] › e2e/sesion.spec.js:17:3 › Sesión › el primer usuario se registra, entra en el listado y ve «Usuarios» porque es administrador (872ms)
+  ✓   2 [chromium] › e2e/crud.spec.js:24:3 › CRUD de animales › da de alta un animal con la ficha completa y lo ve en el listado, también tras recargar (2.7s)
+  ✓   6 [chromium] › e2e/sesion.spec.js:28:3 › Sesión › cierra la sesión, vuelve a la página de acceso y vuelve a entrar con sus datos (3.3s)
+  ✓   8 [chromium] › e2e/sesion.spec.js:43:3 › Sesión › con una contraseña incorrecta avisa y se queda en la página de acceso (1.9s)
+  ✓   7 [chromium] › e2e/crud.spec.js:47:3 › CRUD de animales › la ficha guardada se abre desde «Editar» con todos sus datos, también tras recargar (4.3s)
+  ✓   9 [chromium] › e2e/sesion.spec.js:56:3 › Sesión › un segundo usuario entra como usuario normal y no ve «Usuarios» (4.3s)
+  ✓  11 [chromium] › e2e/sesion.spec.js:68:3 › Sesión › sin sesión, el listado lleva a la página de acceso (211ms)
+  ✓  10 [chromium] › e2e/crud.spec.js:82:3 › CRUD de animales › edita el animal: cambia sus datos, no se duplica y los cambios siguen al recargar (4.0s)
+  ✓  12 [chromium] › e2e/sesion.spec.js:75:3 › Sesión › con la sesión iniciada, la página de acceso lleva directamente al listado (2.2s)
+  ✓  13 [chromium] › e2e/crud.spec.js:120:3 › CRUD de animales › al borrar, si se cancela en el diálogo el animal sigue ahí, también tras recargar (5.3s)
+  ✓  14 [chromium] › e2e/crud.spec.js:140:3 › CRUD de animales › borra el animal al confirmar en el diálogo y sigue borrado al recargar (5.2s)
+
+  14 passed (25.2s)
+```
+
+### El umbral y lo que queda sin probar
+
+**Umbral:** `npm run coverage` mide solo las funciones puras con reglas (`js/logica/validadores.js` y `js/logica/paginacion.js`, en `coverage.include` de `vitest.config.js`) y exige al menos un **90 % de líneas** (`thresholds: { lines: 90 }`). Si baja, el comando falla y el trabajo `Tests` de la integración continua se pone en rojo. Hoy está al 100 % de líneas, ramas y funciones en los dos ficheros.
+
+La cobertura cuenta todo lo que pasa por esas líneas, también desde los tests de integración: la ficha usa los validadores de verdad. Por eso quitar un caso suelto no la hace fallar, y quitar los tests unitarios de los validadores sí. Lo comprobé desactivando tests:
+
+| Qué quité | Tests | Líneas | ¿Falla `npm run coverage`? |
+|-----------|------:|-------:|:--------------------------:|
+| Nada | 388 | 100 % | No |
+| Un caso de `validarUsuario` (la fila `ñu_23`) | 387 | 100 % | No |
+| Los `describe` de `validarDni` y `letraDni` (24 tests) | 364 | 98,11 % | No: solo queda sin cubrir la línea 179; los tests de integración de la ficha pasan por el resto |
+| Todo `tests/unitarios/validadores.test.js` | 280 | 73,58 % | **Sí**: `ERROR: Coverage for lines (73.58%) does not meet global threshold (90%)` y el comando termina con error |
+
+**Qué queda sin probar, o sin medir, y por qué:**
+
+- **El resto de la lógica pura** (`busqueda.js`, `filtros.js`, `pagina-url.js`, `fechas.js`, `resumen.js`, `normalizar-animal.js`…) no entra en la medida. No tiene tests unitarios propios: la prueban los tests de integración del listado y de la ficha (buscar sin tildes, filtrar, `?pagina=`, el objeto guardado con `toEqual`). Medí solo los dos ficheros con más reglas y casos límite.
+- **Los componentes y las páginas** no se miden: se prueban por su comportamiento en los tests de integración y en los E2E, no por sus líneas.
+- **El acceso y el registro** no tienen test de integración: los cubre el recorrido E2E de la sesión.
+- **Lo que happy-dom no sabe hacer:** el `step` de los decimales (lo cubre el E2E del CRUD), `startViewTransition` (en happy-dom el cambio se aplica sin transición) y el CSS.
+- **La decoración** (`escena.js` y `pisadas.js`) no tiene tests: no guarda nada ni cambia lo que hace la aplicación, y se revisa a ojo.
 
 ## Integración continua
 
@@ -270,8 +723,31 @@ Checking formatting...
 All matched files use Prettier code style!
 ```
 
-<!-- Pendiente: un problema real que encontraras con el depurador de las DevTools y cómo lo
-     resolviste, contado por ti. -->
+### Un problema real, visto con el depurador
+
+**El problema.** La primera vez que `E2E desplegado` pasó las pruebas contra una vista previa de Vercel (*pull request* [#81](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/81)), falló la prueba de editar un animal, que con `serve` en local nunca fallaba. Más tarde, en la [#87](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/87), falló la de dar de alta. En las dos lo arreglé haciendo que la prueba esperase a la ficha, porque sospechaba que escribía antes de que el JavaScript terminara de prepararla. Pero era una sospecha: después lo reproduje con el depurador para ver exactamente qué pasaba y comprobar que el arreglo atacaba la causa.
+
+**Cómo lo reproduje.** Usé el depurador de Chromium, el mismo de la pestaña *Sources* de las DevTools, pero manejado desde un script de Playwright con el protocolo de las DevTools (`page.context().newCDPSession(page)`), para poder repetirlo igual cada vez:
+
+1. **Red lenta**, como la de una web desplegada lejos: `Network.emulateNetworkConditions` con 600 ms de espera por petición (lo que hace la opción *Throttling* de la pestaña *Network*).
+2. **Un punto de ruptura** en `js/paginas/ficha.js`, en la línea 218, `rellenarFicha(formulario, editado);`, con `Debugger.setBreakpointByUrl` (como hacer clic en el número de la línea en *Sources*).
+3. Abrí `ficha.html?id=a1` de un animal guardado llamado «Thor» e hice lo mismo que la prueba antigua: escribir «Thor Grande» en cuanto el campo aparece.
+4. En la pausa, miré las variables del momento con `Debugger.evaluateOnCallFrame` (como el panel *Scope* o la consola en pausa) y avancé una línea con *Step over* (`Debugger.stepOver`).
+
+**Lo que vi:**
+
+- La prueba escribió «Thor Grande» a los 644 ms. En ese momento todavía no se había cargado ninguna hoja de estilos (`document.styleSheets.length` era 0), así que la regla que oculta las páginas privadas hasta comprobar la sesión aún no se aplicaba: para Playwright, el campo estaba visible y se podía escribir en él.
+- El depurador se paró en la línea 218 a los 4389 ms: casi cuatro segundos después, porque `ficha.js` importa sus módulos en cadena y cada uno es otra petición lenta. En la pausa, `formulario.elements.nombre.value` valía **`'Thor Grande'`** (lo de la prueba) y `editado.nombre` valía `'Thor'` (lo guardado).
+- Tras *Step over*, en la línea 219, `formulario.elements.nombre.value` valía **`'Thor'`**: `rellenarFicha` había puesto lo guardado encima de lo escrito, y al terminar de cargar el campo seguía diciendo «Thor». Lo que la prueba escribió se había perdido.
+- Con el punto de ruptura en la línea 174 (`formulario.elements.ingreso.max = hoy;`) y una ficha nueva, en la pausa el nombre ya estaba escrito, `formulario.elements.ingreso.max` estaba vacío y `getEventListeners(formulario)` no tenía ningún oyente; al terminar de cargar tenía `change`, `input`, `cambio-vacunas`, `blur` y `submit`. Es decir: en el alta, la prueba rellenaba la ficha antes de que existiera la validación que tenía que oír lo que escribía.
+- Sin red lenta y sin depurador, la misma prueba no perdió lo escrito en ninguna de diez vueltas: por eso en local nunca salía.
+
+**Cómo lo resolví.** El fallo no estaba en la web, sino en la prueba: escribía en una página que todavía no estaba lista, y en local no se notaba porque todo llega en milisegundos. Así que las pruebas esperan a que la ficha esté lista antes de escribir, y lo comprueban con algo que solo pasa cuando el JavaScript ha terminado:
+
+- **Editar** (`e2e/crud.spec.js`): antes de escribir, espera a que el campo tenga el nombre guardado: `await expect(page.getByRole('textbox', { name: 'Nombre *', exact: true })).toHaveValue(nombre);`.
+- **Dar de alta** (`darDeAlta` en `e2e/ayudas.js`): espera a que la fecha de ingreso tenga el `max` de hoy, que se pone en la misma pasada que los oyentes: `await expect(page.locator('#ingreso')).toHaveAttribute('max', /^\d{4}-\d{2}-\d{2}$/);`.
+
+Lo volví a probar con la espera de la edición y la misma red lenta: el nombre nuevo se queda. Aprendí que una prueba E2E no debe esperar a que «cambie la dirección», sino a algo que diga que la página ya está preparada.
 
 ### El workflow
 
@@ -294,12 +770,6 @@ All matched files use Prettier code style!
 **Ejecución en verde con sus artefactos:** [ejecución 44555368232](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/actions/runs/44555368232) (*pull request* 66: los tres trabajos en verde y el artefacto `cobertura`)
 
 ## Despliegue continuo
-
-<!-- Sprint 3. 1. Cómo has configurado Vercel: build, carpeta de salida, protección de los
-        despliegues y Deployment Checks (qué comprobaciones exige y por qué).
-     2. Qué hacen despliegue.yml y release.yml, y qué comprueba tu prueba de humo.
-     3. El camino de un cambio, con tus palabras: desde tu git push en una rama hasta que se ve en
-        la web, qué se comprueba en cada paso y qué pasa si algo falla. -->
 
 ### Vercel
 
@@ -363,12 +833,9 @@ En resumen: nada se fusiona sin pasar las comprobaciones de la *pull request*, y
 |-----------|--------|---------|
 | *Pull request* con su vista previa y `E2E desplegado` | [#81](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/81), vista previa <https://huellas-protectora-git-e2e-desplegado-javi-f73d.vercel.app> | [`img/pr-comprobaciones.png`](img/pr-comprobaciones.png) |
 | Versión retenida por Vercel | [Ejecución en rojo en `main`](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/actions/runs/46913992675) (PR [#86](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/86), deshecha en la [#87](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/87)) | [`img/vercel-retenido.png`](img/vercel-retenido.png) |
-| Release `v1.0` | <!-- enlace a la Release --> | — |
+| Release `v1.0` | Se añade al crear el *tag* `v1.0` (tarjeta S3-14) | — |
 
 ![Comprobaciones de la pull request 81: E2E desplegado, Calidad, Tests, E2E y los dos de Vercel en verde, con el comentario de Vercel que enlaza la vista previa](img/pr-comprobaciones.png)
-
-<!-- Qué rompiste a propósito para la versión retenida, qué viste en Vercel y cómo comprobaste que la
-     web seguía con la versión anterior. -->
 
 **La versión retenida.** Para comprobar que Vercel no publica lo que no pasa las comprobaciones, rompí a propósito la prueba E2E que cierra la sesión y vuelve a entrar: en `e2e/sesion.spec.js` cambié el saludo que espera, «Hola de nuevo, …», por «Hola otra vez, …», que la web no dice. La web no cambió, solo la prueba. Lo subí en la *pull request* [#86](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/86), que ya salió con `E2E` y `E2E desplegado` en rojo, y la fusioné así a propósito.
 
@@ -406,9 +873,6 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 
 ### Sprints
 
-<!-- Una fila por sprint. La reflexión: qué salió bien, qué no, qué cambias para el siguiente
-     (cuatro o cinco líneas, sobre tu trabajo y no sobre el enunciado). -->
-
 | Sprint | *Tag* | Qué incluye | Reflexión |
 |--------|-------|-------------|-----------|
 | 1 | `v0.1` | Las cinco páginas con su diseño; registro con requisitos de la contraseña en vivo; inicio de sesión; roles (el primero es administrador); cabecera común; protección de las páginas por sesión y por rol; cierre de sesión; avisos con evento propio; cuatro reglas de ESLint; 91 tests unitarios; *workflow* con `Calidad` y `Tests` | Salió bien trabajar por tarjetas pequeñas, cada una en su rama y su *pull request*, y que los módulos reciban el almacenamiento y la navegación como parámetros: así los tests con `AlmacenFalso` fueron directos. Salió mal adelantarme: rehíce el diseño con una versión que ya funcionaba entera y tuve que quitar el código que no tocaba todavía (PR 7 a 9). Al revisar la Definición de Hecho vi que la condición 4 chocaba con las tarjetas de tests y la cambié. Para el sprint 2: una tarjeta cada vez, comprobar en el navegador antes de cada *pull request* y no fusionar sin el *workflow* en verde |
@@ -417,13 +881,9 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 
 **Tablero de Trello:** <https://trello.com/b/P3FzyJnK/huellas-proyecto-dom-protectora-de-animales>
 
-**Blog del proyecto:** [blog/README.md](blog/README.md) <!-- dificultades y problemas conceptuales de cada sprint -->
+**Blog del proyecto:** [blog/README.md](blog/README.md), con las dificultades y los problemas conceptuales de cada sprint.
 
 ### Ramas y versiones
-
-<!-- 1. Tabla con tus ramas: nombre, qué funcionalidad y enlace a su pull request.
-     2. Si integras con merge o con rebase, y por qué.
-     3. Qué deja fuera tu .gitignore y por qué. -->
 
 | Rama | Funcionalidad | *Pull request* |
 |------|---------------|----------------|
@@ -512,6 +972,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `version-retenida` | Rompe a propósito una prueba E2E para ver la versión retenida (fusionada en rojo) | [#86](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/86) |
 | `deshace-version-retenida` | Deshace la rotura y todo vuelve a verde | [#87](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/87) |
 | `evidencia-retenida` | Evidencia: versión retenida por Vercel | [#88](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/88) |
+| `readme-completo` | Todas las secciones del README completas, con la sesión del depurador | [#89](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/89) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
