@@ -771,12 +771,6 @@ Lo volví a probar con la espera de la edición y la misma red lenta: el nombre 
 
 ## Despliegue continuo
 
-<!-- Sprint 3. 1. Cómo has configurado Vercel: build, carpeta de salida, protección de los
-        despliegues y Deployment Checks (qué comprobaciones exige y por qué).
-     2. Qué hacen despliegue.yml y release.yml, y qué comprueba tu prueba de humo.
-     3. El camino de un cambio, con tus palabras: desde tu git push en una rama hasta que se ve en
-        la web, qué se comprueba en cada paso y qué pasa si algo falla. -->
-
 ### Vercel
 
 El proyecto de Vercel está importado desde este repositorio con la aplicación de GitHub de Vercel, en el plan gratuito (*Hobby*), así que no hace falta ningún token ni secreto.
@@ -839,12 +833,9 @@ En resumen: nada se fusiona sin pasar las comprobaciones de la *pull request*, y
 |-----------|--------|---------|
 | *Pull request* con su vista previa y `E2E desplegado` | [#81](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/81), vista previa <https://huellas-protectora-git-e2e-desplegado-javi-f73d.vercel.app> | [`img/pr-comprobaciones.png`](img/pr-comprobaciones.png) |
 | Versión retenida por Vercel | [Ejecución en rojo en `main`](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/actions/runs/46913992675) (PR [#86](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/86), deshecha en la [#87](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/87)) | [`img/vercel-retenido.png`](img/vercel-retenido.png) |
-| Release `v1.0` | <!-- enlace a la Release --> | — |
+| Release `v1.0` | Se añade al crear el *tag* `v1.0` (tarjeta S3-14) | — |
 
 ![Comprobaciones de la pull request 81: E2E desplegado, Calidad, Tests, E2E y los dos de Vercel en verde, con el comentario de Vercel que enlaza la vista previa](img/pr-comprobaciones.png)
-
-<!-- Qué rompiste a propósito para la versión retenida, qué viste en Vercel y cómo comprobaste que la
-     web seguía con la versión anterior. -->
 
 **La versión retenida.** Para comprobar que Vercel no publica lo que no pasa las comprobaciones, rompí a propósito la prueba E2E que cierra la sesión y vuelve a entrar: en `e2e/sesion.spec.js` cambié el saludo que espera, «Hola de nuevo, …», por «Hola otra vez, …», que la web no dice. La web no cambió, solo la prueba. Lo subí en la *pull request* [#86](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/86), que ya salió con `E2E` y `E2E desplegado` en rojo, y la fusioné así a propósito.
 
