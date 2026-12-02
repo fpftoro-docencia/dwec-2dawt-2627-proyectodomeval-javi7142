@@ -144,5 +144,6 @@ iniciarVerClave(document.querySelector('#formulario-registro'));
 iniciarRegistro(document, {
   almacenUsuarios: localStorage,
   almacenSesion: sessionStorage,
-  navegar: (pagina) => location.assign(pagina),
+  // `replace`: tras registrarse, «Atrás» no vuelve al formulario de registro con la sesión abierta
+  navegar: (pagina) => location.replace(pagina),
 });

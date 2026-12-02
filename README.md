@@ -281,7 +281,7 @@ iniciarListado(document, {
 |-------------|-----------|-----------------------------|
 | `almacenSesion` | `sessionStorage` | `new AlmacenFalso()` con una sesión escrita a mano (o sin ella) |
 | `almacenUsuarios`, `almacenAnimales` | `localStorage` | `new AlmacenFalso()` con usuarios o animales inventados |
-| `navegar` | `location.replace(pagina)` (en el registro, `location.assign`) | `vi.fn()`: el test comprueba a qué página iría sin salir de ella |
+| `navegar` | `location.replace(pagina)` | `vi.fn()`: el test comprueba a qué página iría sin salir de ella |
 | `direccion` (listado y usuarios) | `location.search` y `history.replaceState` | Un objeto con `leer` y `guardar` hechos con `vi.fn()` que recuerda la última consulta |
 | `busqueda` (ficha) | `location.search` | La cadena `'?id=a1'` |
 | `hoy` (ficha) | La fecha del equipo (`fechaDeHoy()`) | Una fecha fija, para que el `max` de las fechas no dependa del día en que se pasan los tests |
