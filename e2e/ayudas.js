@@ -167,6 +167,10 @@ export async function guardarFicha(page) {
 export async function darDeAlta(page, animal = ANIMAL_PRUEBA) {
   await page.getByRole('link', { name: 'Registrar un animal' }).click();
   await expect(page).toHaveURL(/ficha\.html$/);
+  // Antes de rellenar, se espera a que el JS prepare la ficha (pone el `max` de hoy en la fecha de
+  // ingreso en la misma pasada que los oyentes): en la web desplegada los módulos tardan más y, si se
+  // rellena antes, la ficha no llega a guardarse
+  await expect(page.locator('#ingreso')).toHaveAttribute('max', /^\d{4}-\d{2}-\d{2}$/);
   await rellenarFicha(page, animal);
   await guardarFicha(page);
 }
