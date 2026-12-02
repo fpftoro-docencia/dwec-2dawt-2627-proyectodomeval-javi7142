@@ -78,13 +78,226 @@ Las reglas de formato están en `js/logica/validadores.js`: cada validador devue
 
 ## Arquitectura y módulos
 
-<!-- 1. Un diagrama (Mermaid) de tus módulos y de qué usa cada uno.
-     2. Tabla con cada módulo: qué hace, si usa el DOM y qué exporta.
-     3. Cómo están hechos tus objetos (funciones fábrica o clases) y qué patrones de diseño usas
-        (al menos dos): dónde y por qué.
-     4. Cómo reciben las páginas lo que necesitan (almacenamiento, sesión, navegación) y por qué así
-        se pueden probar.
-     5. Qué documenta tu JSDoc y cómo se genera la documentación (`npm run docs`). -->
+Cada página HTML carga **un solo** módulo, el de su página (`<script type="module" src="js/paginas/ficha.js">`), y ese módulo importa lo que necesita. El código está repartido en cuatro carpetas según lo que hace cada módulo:
+
+| Carpeta | Qué hay | ¿Usa el DOM? | Cómo se prueba |
+|---------|---------|:------------:|----------------|
+| `js/datos/` | Un módulo por cada cosa que se guarda: sesión, usuarios y animales, y el catálogo de fotos | No | Unitarios, con `AlmacenFalso` |
+| `js/logica/` | Funciones puras: validadores, `paginar`, búsqueda, filtros, fechas, resúmenes y el paso del formulario al objeto que se guarda | No | Unitarios, sin nada más |
+| `js/componentes/` | Piezas de la interfaz que se repiten o que tienen su propio comportamiento: avisos, cabecera, protección, paginación, validación de formularios, tarjetas, vacunas… | Sí | Integración, dentro de su página |
+| `js/paginas/` | Una por página: lee la sesión, protege la página y une componentes, datos y lógica | Sí | Integración (happy-dom) y E2E |
+
+`js/clave.js` (el resumen de la contraseña) viene del punto de partida y no se modifica.
+
+### Qué usa cada módulo
+
+Las flechas van del módulo que importa al importado. Para que se lean bien, hay un diagrama por grupo de páginas y otro con lo que se usan entre sí los componentes, los datos y la lógica.
+
+**Acceso y registro** (`index.html` y `registro.html`):
+
+```mermaid
+flowchart LR
+  index[paginas/index] --> avisos[componentes/avisos]
+  index --> escena[componentes/escena]
+  index --> pisadas[componentes/pisadas]
+  index --> validacion[componentes/validacion-formulario]
+  index --> verClave[componentes/ver-clave]
+  index --> sesion[datos/sesion]
+  index --> usuarios[datos/usuarios]
+  registro[paginas/registro] --> avisos
+  registro --> escena
+  registro --> pisadas
+  registro --> validacion
+  registro --> verClave
+  registro --> sesion
+  registro --> usuarios
+  registro --> validadores[logica/validadores]
+```
+
+**Listado y administración** (`listado.html` y `usuarios.html`), que comparten la búsqueda y la paginación:
+
+```mermaid
+flowchart LR
+  listado[paginas/listado] --> avisos[componentes/avisos]
+  listado --> cabecera[componentes/cabecera]
+  listado --> proteccion[componentes/proteccion]
+  listado --> controles[componentes/controles-paginacion]
+  listado --> atajo[componentes/atajo-busqueda]
+  listado --> transicion[componentes/transicion]
+  listado --> tarjeta[componentes/tarjeta-animal]
+  listado --> perfil[componentes/perfil-animal]
+  listado --> animales[datos/animales]
+  listado --> fotos[datos/fotos]
+  listado --> sesion[datos/sesion]
+  listado --> busqueda[logica/busqueda]
+  listado --> paginacion[logica/paginacion]
+  listado --> paginaUrl[logica/pagina-url]
+  listado --> filtros[logica/filtros]
+  listado --> resumen[logica/resumen]
+  usuariosP[paginas/usuarios] --> avisos
+  usuariosP --> cabecera
+  usuariosP --> proteccion
+  usuariosP --> controles
+  usuariosP --> atajo
+  usuariosP --> transicion
+  usuariosP --> filaUsuario[componentes/fila-usuario]
+  usuariosP --> sesion
+  usuariosP --> usuarios[datos/usuarios]
+  usuariosP --> busqueda
+  usuariosP --> paginacion
+  usuariosP --> paginaUrl
+  usuariosP --> resumenUsuarios[logica/resumen-usuarios]
+```
+
+**Ficha** (`ficha.html`):
+
+```mermaid
+flowchart LR
+  ficha[paginas/ficha] --> avisos[componentes/avisos]
+  ficha --> cabecera[componentes/cabecera]
+  ficha --> proteccion[componentes/proteccion]
+  ficha --> validacion[componentes/validacion-formulario]
+  ficha --> condicionales[componentes/campos-condicionales]
+  ficha --> galeria[componentes/galeria-fotos]
+  ficha --> vacunas[componentes/grupo-vacunas]
+  ficha --> cartilla[componentes/cartilla]
+  ficha --> rellenar[componentes/rellenar-ficha]
+  ficha --> animales[datos/animales]
+  ficha --> sesion[datos/sesion]
+  ficha --> fechas[logica/fechas]
+  ficha --> normalizar[logica/normalizar-animal]
+```
+
+**Entre componentes, datos y lógica:**
+
+```mermaid
+flowchart LR
+  validacion[componentes/validacion-formulario] --> validadores[logica/validadores]
+  validacion --> avisos[componentes/avisos]
+  proteccion[componentes/proteccion] --> avisos
+  proteccion --> sesion[datos/sesion]
+  cabecera[componentes/cabecera] --> sesion
+  filaUsuario[componentes/fila-usuario] --> sesion
+  tarjeta[componentes/tarjeta-animal] --> fotos[datos/fotos]
+  perfil[componentes/perfil-animal] --> tarjeta
+  perfil --> fotos
+  galeria[componentes/galeria-fotos] --> fotos
+  vacunas[componentes/grupo-vacunas] --> tarjeta
+  cartilla[componentes/cartilla] --> tarjeta
+  cartilla --> fotos
+  cartilla --> fechas[logica/fechas]
+  cartilla --> progreso[logica/progreso-ficha]
+  usuarios[datos/usuarios] --> clave[clave]
+  usuarios --> sesion
+  animales[datos/animales] --> usuarios
+  resumenUsuarios[logica/resumen-usuarios] --> sesion
+  resumenUsuarios --> busqueda[logica/busqueda]
+```
+
+Las flechas solo bajan: una página usa componentes, datos y lógica; un componente usa datos y lógica; la lógica no importa ningún componente ni ninguna página. Por eso la lógica y los datos se pueden probar solos, sin página.
+
+### Los módulos
+
+| Módulo | Qué hace | DOM | Exporta |
+|--------|----------|:---:|---------|
+| `clave.js` | Resumen SHA-256 de una contraseña con `crypto.subtle` (no se modifica) | No | `resumirClave` |
+| `datos/sesion.js` | Guarda, lee y borra la sesión (usuario y rol); lo estropeado se lee como `null` | No | `CLAVE_SESION`, `ROLES`, `guardarSesion`, `leerSesion`, `borrarSesion` |
+| `datos/usuarios.js` | Alta de voluntarios (el primero es administrador), comprobación de la contraseña por su resumen, rol guardado y cambio de rol sin quedarse sin administradores | No | `CLAVE_USUARIOS`, `normalizarNombre`, `leerUsuarios`, `existeUsuario`, `registrarUsuario`, `rolDeUsuario`, `cambiarRol`, `comprobarCredenciales` |
+| `datos/animales.js` | Alta, lectura, búsqueda, edición y borrado de los animales de cada usuario; `@typedef` `Animal`, `Vacuna` y `Adopcion` | No | `PREFIJO_ANIMALES`, `claveAnimales`, `leerAnimales`, `buscarAnimal`, `crearAnimal`, `editarAnimal`, `borrarAnimal` |
+| `datos/fotos.js` | Catálogo congelado de las 23 fotos, con su especie, su color de fondo y su lado | No | `FOTOS`, `fotosDeEspecie`, `buscarFoto` |
+| `logica/validadores.js` | Validadores con expresión regular (usuario, correo, contraseña, nombre, microchip, teléfono y DNI con su letra), reunidos en el objeto `validadores` | No | `requisitosClave`, `validarUsuario`, `validarCorreo`, `validarClave`, `validarNombre`, `validarMicrochip`, `validarTelefono`, `letraDni`, `validarDni`, `validadores` |
+| `logica/paginacion.js` | `paginar`: los elementos de una página, la página corregida y el total | No | `paginar` |
+| `logica/busqueda.js` | Buscar sin mayúsculas ni tildes, esperar a que se deje de teclear y el texto del contador | No | `normalizarTexto`, `filtrarPorTexto`, `debounce`, `textoContador` |
+| `logica/filtros.js` | Filtrar los animales por estado y contar cuántos hay de cada uno | No | `ESTADOS_FILTRABLES`, `FILTRO_TODOS`, `filtrarPorEstado`, `contarPorEstado` |
+| `logica/pagina-url.js` | Leer y escribir `?pagina=` en la consulta de la dirección | No | `leerPagina`, `escribirPagina` |
+| `logica/fechas.js` | Fecha de hoy como `AAAA-MM-DD` y fecha corta `DD/MM/AAAA` | No | `fechaCorta`, `fechaDeHoy` |
+| `logica/normalizar-animal.js` | Pasa lo leído con `FormData` al objeto `Animal` que se guarda | No | `normalizarAnimal` |
+| `logica/progreso-ficha.js` | Cuántos datos obligatorios faltan en la ficha y cómo se dice | No | `CAMPOS_OBLIGATORIOS`, `datosPendientes`, `textoProgreso` |
+| `logica/resumen.js` | Frases de la portada del listado: animales a cargo y los que no tienen vacunas | No | `animalesActivos`, `nombresSinVacunas`, `textoResumen`, `textoPendiente` |
+| `logica/resumen-usuarios.js` | Frase de la portada de «Usuarios» | No | `textoResumenUsuarios` |
+| `componentes/avisos.js` | Evento propio `aviso`, su único oyente en `document` y el aviso guardado para la página siguiente | Sí | `CLAVE_AVISO`, `lanzarAviso`, `dejarAviso`, `iniciarAvisos` |
+| `componentes/proteccion.js` | Protección de las páginas por sesión y por rol, y «Cerrar sesión» | Sí | `protegerPagina`, `iniciarCierreSesion` |
+| `componentes/cabecera.js` | Nombre, rol e inicial en la cabecera; «Usuarios» solo para administradores | Sí | `iniciarCabecera` |
+| `componentes/validacion-formulario.js` | Validación en tiempo real de cualquier formulario | Sí | `AVISO_REVISAR`, `iniciarValidacion` |
+| `componentes/ver-clave.js` | El ojo que enseña u oculta la contraseña | Sí | `iniciarVerClave` |
+| `componentes/escena.js` | Cambia el animal y el color de la portada | Sí | `iniciarEscena` |
+| `componentes/pisadas.js` | Rastro de pisadas bajo el puntero | Sí | `iniciarPisadas` |
+| `componentes/controles-paginacion.js` | «Anterior», números y «Siguiente», con un solo oyente | Sí | `pintarControles`, `iniciarControles` |
+| `componentes/atajo-busqueda.js` | La tecla `/` lleva al buscador | Sí | `iniciarAtajoBusqueda` |
+| `componentes/transicion.js` | Pinta un cambio con `startViewTransition` si el navegador la tiene | Sí | `conTransicion` |
+| `componentes/tarjeta-animal.js` | Tarjeta del listado desde `#plantilla-animal`, y los textos de estado, especie, sexo y peso | Sí | `MAX_VACUNAS`, `ESTADOS`, `ESPECIES`, `SEXOS`, `textoPeso`, `textoVacunas`, `crearTarjeta` |
+| `componentes/perfil-animal.js` | Perfil lateral en el `<dialog id="perfil">` | Sí | `VACUNAS`, `textoFecha`, `rellenarPerfil`, `abrirPerfil`, `iniciarPerfil` |
+| `componentes/fila-usuario.js` | Chapa de un usuario desde `#plantilla-usuario` | Sí | `NOMBRES_ROL`, `crearFilaUsuario` |
+| `componentes/galeria-fotos.js` | Fotos de la especie elegida como botones de opción | Sí | `AYUDA_SIN_ESPECIE`, `AYUDA_CON_FOTOS`, `pintarGaleria`, `iniciarGaleriaFotos` |
+| `componentes/campos-condicionales.js` | Enseña u oculta (y activa o desactiva) la esterilización y la adopción | Sí | `mostrarCondicional`, `actualizarCondicionales`, `iniciarCamposCondicionales` |
+| `componentes/grupo-vacunas.js` | Grupo dinámico de 0 a 3 vacunas desde `#plantilla-vacuna` | Sí | `textoContador`, `crearFilaVacuna`, `iniciarGrupoVacunas` |
+| `componentes/cartilla.js` | La cartilla que se rellena sola mientras se escribe | Sí | `SIN_DATO`, `SIN_NOMBRE`, `NOMBRES_VACUNAS`, `crearSellos`, `iniciarCartilla` |
+| `componentes/rellenar-ficha.js` | Pone en el formulario los datos de un animal guardado | Sí | `rellenarFicha` |
+| `paginas/index.js` | Inicio de sesión | Sí | `iniciarAcceso` |
+| `paginas/registro.js` | Registro | Sí | `iniciarRegistro` |
+| `paginas/listado.js` | Listado de animales | Sí | `iniciarListado` |
+| `paginas/ficha.js` | Alta y edición de un animal | Sí | `FICHA_NO_ENCONTRADA`, `iniciarFicha` |
+| `paginas/usuarios.js` | Zona de administración | Sí | `iniciarUsuarios` |
+
+### Objetos y patrones de diseño
+
+No uso clases en la aplicación. Los objetos se hacen de tres formas, según lo que necesitan:
+
+- **Objetos literales congelados** para lo que no cambia: `ROLES`, `FOTOS`, `ESTADOS`, `ESPECIES` o el objeto `validadores`, con `Object.freeze` para que nadie los cambie sin querer.
+- **Objetos de datos en JSON** para lo que se guarda: un `Usuario`, una `Sesion` o un `Animal`. Solo tienen datos (están descritos con `@typedef`) y las funciones del módulo de datos los leen y los guardan.
+- **Funciones fábrica** para los componentes que tienen estado: `iniciarValidacion(formulario, opciones)` devuelve un objeto con sus métodos `{ validarTodo, validarCampo, reiniciar }`, e `iniciarGrupoVacunas(elementos, opciones)` devuelve `{ anadir }`. Lo que guardan dentro (los campos ya tocados en un `WeakSet`, el número de la siguiente fila de vacuna) vive en el cierre de la función y no se ve desde fuera: solo se puede cambiar con esos métodos.
+
+Además, hay objetos con métodos que se pasan como parámetro: el almacenamiento (`getItem`, `setItem` y `removeItem`, sea `localStorage`, `sessionStorage` o el `AlmacenFalso` de los tests, que sí es una clase) y la dirección del listado (`{ leer, guardar }`).
+
+Los patrones de diseño que uso:
+
+| Patrón | Dónde | Por qué |
+|--------|-------|---------|
+| **Inyección de dependencias** | Cada página se inicia con `iniciar…(documento, dependencias)`: por ejemplo, `iniciarFicha(document, { almacenSesion, almacenAnimales, navegar, busqueda, hoy })`. Los módulos de datos reciben el almacenamiento (`leerAnimales(almacen, usuario)`), y `registrarUsuario` y `crearAnimal` reciben la función que calcula el resumen o el `id` | Ningún módulo usa `localStorage`, `location` o la fecha de hoy por su cuenta: se los pasa quien lo llama. En la web se le pasa lo real (última línea de cada página) y en los tests, dobles. Así se puede probar una página entera sin tocar el almacenamiento del navegador ni navegar de verdad |
+| **Estrategia** | El objeto `validadores` de `logica/validadores.js` reúne una función por regla (`usuario`, `correo`, `clave`, `nombre`, `microchip`, `telefono` y `dni`). `iniciarValidacion` elige la de cada campo por su atributo: `validadores[campo.dataset.validar]?.(campo.value)`. Las reglas de cada página que miran otro campo van en `reglasExtra` (repetir la contraseña, fechas que no pueden ser anteriores al ingreso) | El componente de validación no sabe nada de ningún formulario: cambiar o añadir una regla es añadir una función al objeto y un `data-validar` en el HTML, sin tocar el componente. Los tres formularios usan el mismo |
+| **Observador** (eventos propios) | `lanzarAviso(elemento, mensaje, tipo)` lanza el `CustomEvent` `aviso` con burbuja y un único oyente en `document` lo pinta. El grupo de vacunas lanza `cambio-vacunas` y la cartilla lo escucha | Quien avisa no sabe quién lo muestra, y el grupo de vacunas no conoce la cartilla. Cualquier módulo puede avisar sin importar nada más que `lanzarAviso` |
+| **Función fábrica con estado privado** | `iniciarValidacion` y `iniciarGrupoVacunas` | Cada formulario tiene su propia validación, con su propia lista de campos tocados, sin variables globales |
+| **Delegación de eventos** | Lista de animales, de usuarios, filtros, paginación, vacunas, ojo de la contraseña y pisadas | Un oyente en el contenedor sirve para los elementos que se crean después. Está explicado en «Eventos» |
+
+### Cómo reciben las páginas lo que necesitan
+
+Cada módulo de página exporta su función `iniciar…` y, en su última línea, se llama a sí mismo con lo real del navegador. Por ejemplo, `js/paginas/listado.js`:
+
+```js
+iniciarListado(document, {
+  almacenSesion: sessionStorage,
+  almacenAnimales: localStorage,
+  // `replace`: la página protegida no se queda en el historial, así «Atrás» no vuelve a ella
+  navegar: (pagina) => location.replace(pagina),
+  direccion: {
+    leer: () => location.search,
+    // `replaceState`: cambiar de página no llena el historial, y «Atrás» sale del listado
+    guardar: (consulta) => history.replaceState(null, '', consulta),
+  },
+});
+```
+
+| Dependencia | En la web | En los tests de integración |
+|-------------|-----------|-----------------------------|
+| `almacenSesion` | `sessionStorage` | `new AlmacenFalso()` con una sesión escrita a mano (o sin ella) |
+| `almacenUsuarios`, `almacenAnimales` | `localStorage` | `new AlmacenFalso()` con usuarios o animales inventados |
+| `navegar` | `location.replace(pagina)` (en el registro, `location.assign`) | `vi.fn()`: el test comprueba a qué página iría sin salir de ella |
+| `direccion` (listado y usuarios) | `location.search` y `history.replaceState` | Un objeto con `leer` y `guardar` hechos con `vi.fn()` que recuerda la última consulta |
+| `busqueda` (ficha) | `location.search` | La cadena `'?id=a1'` |
+| `hoy` (ficha) | La fecha del equipo (`fechaDeHoy()`) | Una fecha fija, para que el `max` de las fechas no dependa del día en que se pasan los tests |
+| `resumir` (acceso y registro) | `resumirClave` (por defecto) | Se puede pasar un doble con `vi.fn()`, como en los tests de `usuarios.js` |
+
+Así, el test de la ficha carga `ficha.html` en happy-dom y llama a `iniciarFicha(document, { almacenSesion, almacenAnimales, navegar, hoy: HOY, busqueda })` con sus dobles: puede comprobar el objeto exacto que se guarda en el `AlmacenFalso` y que `navegar` se ha llamado con `'listado.html'`, sin depender de lo que haya en el navegador ni del día de hoy.
+
+### JSDoc y `npm run docs`
+
+Todos los módulos de `js/` empiezan con un comentario `@module` que dice para qué sirven y, en las páginas, qué HTML necesitan (sus `id` y sus atributos `data-*`). Cada función lleva su descripción en español, `@param` y `@returns` con sus tipos, y además:
+
+- `@typedef` de los datos: `Sesion`, `Usuario`, `Animal`, `Vacuna`, `Adopcion`, `Foto` y `Paginacion`, y de los objetos que devuelven los componentes (`ValidacionFormulario`, `GrupoVacunas`…);
+- `@listens` y `@fires` en las funciones que escuchan o lanzan eventos (`@fires aviso`, `@fires cambio-vacunas`, `@listens blur`…);
+- `@example` en las funciones puras, con lo que devuelven (`paginar(letras, 2, 2); // { elementos: ['c', 'd'], pagina: 2, totalPaginas: 3 }`).
+
+`npm run docs` ejecuta JSDoc con `jsdoc.json`: lee todo `js/`, usa este README como portada (`"readme": "README.md"`) y deja la documentación en HTML en `docs/`, que no se sube al repositorio (está en `.gitignore`). Se abre con `docs/index.html`.
 
 ## Cómo ejecutarlo
 
