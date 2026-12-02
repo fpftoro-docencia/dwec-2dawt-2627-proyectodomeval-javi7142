@@ -313,6 +313,16 @@ El proyecto de Vercel está importado desde este repositorio con la aplicación 
 - **Asignación automática del dominio de producción activada** (viene así por defecto): cuando las comprobaciones pasan, la versión nueva pasa sola a <https://huellas-protectora-zeta.vercel.app>.
 - **Vistas previas.** Cada *pull request* tiene su propio despliegue con su dirección, y Vercel la deja en un comentario de la *pull request* (por ejemplo, en la [#73](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/73), <https://huellas-protectora-git-vercel-produccion-javi-f73d.vercel.app>). Es la web tal como quedará al fusionar, sin tocar la de producción, y como la protección está desactivada se abre en una ventana privada sin iniciar sesión.
 
+### Pruebas contra lo desplegado
+
+Que las pruebas pasen con `serve` en el *workflow* no garantiza que la web desplegada funcione: puede faltar un fichero en `dist/` o una ruta puede comportarse distinto. Por eso `.github/workflows/despliegue.yml` vuelve a pasar los recorridos E2E contra cada despliegue de Vercel:
+
+- **Cuándo:** con el evento `deployment_status`, que Vercel envía a GitHub cuando un despliegue (la vista previa de una *pull request* o la versión nueva de producción) cambia de estado. En Vercel hay que tener activado «`deployment_status` Events» (Settings → Git).
+- **Un trabajo, `E2E desplegado`**, que solo se ejecuta si el despliegue ha terminado bien: `if: github.event.deployment_status.state == 'success'`.
+- **Pasos:** descarga el código, instala Node.js 24, `npm ci`, Chromium y `npm run e2e` con `BASE_URL` igual a la dirección de ese despliegue (`github.event.deployment_status.environment_url`). Con `BASE_URL`, `playwright.config.js` no arranca ningún servidor local. Si algo falla, sube el informe de Playwright.
+
+La primera vez que se ejecutó, contra la vista previa de su propia rama, encontró un fallo que en local nunca salía: la prueba de editar un animal escribía el nombre nuevo antes de que la ficha terminara de rellenarse con lo guardado, porque en la web desplegada los módulos tardan algo más en llegar, y el relleno pisaba lo escrito. La prueba ahora espera a que el campo tenga el nombre guardado antes de escribir. Es justo el tipo de diferencia entre local y desplegado que este *workflow* sirve para encontrar.
+
 ### Prueba de humo y Release
 
 La **prueba de humo** (`e2e/humo.spec.js`) solo comprueba que la web publicada está viva: la página de inicio responde, tiene su título y muestra el formulario de inicio de sesión. No crea datos, así que se puede lanzar contra producción sin ensuciar nada.
