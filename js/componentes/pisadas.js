@@ -22,9 +22,10 @@ const CASILLAS = 700;
  * iniciarPisadas(document.querySelector('#pisadas'));
  */
 export function iniciarPisadas(contenedor) {
-  const casillas = document.createDocumentFragment();
+  const documento = contenedor.ownerDocument;
+  const casillas = documento.createDocumentFragment();
   for (let i = 0; i < CASILLAS; i += 1) {
-    const casilla = document.createElement('span');
+    const casilla = documento.createElement('span');
     casilla.className = 'pisada';
     casillas.append(casilla);
   }
