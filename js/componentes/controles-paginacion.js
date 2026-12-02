@@ -21,6 +21,7 @@
 
 /**
  * Crea un botón de la paginación dentro de su `li`.
+ * @param {Document} documento El documento de la página (el del contenedor), que crea los elementos.
  * @param {string|number} texto Lo que se lee en el botón: «Anterior», «Siguiente» o el número.
  * @param {number} pagina La página a la que lleva; se guarda en `data-pagina`.
  * @param {object} [opciones]
@@ -28,12 +29,12 @@
  * @param {boolean} [opciones.actual] `true` en el número de la página que se está viendo.
  * @returns {HTMLLIElement}
  */
-function crearControl(texto, pagina, { desactivada = false, actual = false } = {}) {
-  const elemento = document.createElement('li');
+function crearControl(documento, texto, pagina, { desactivada = false, actual = false } = {}) {
+  const elemento = documento.createElement('li');
   elemento.className = 'page-item';
   elemento.classList.toggle('disabled', desactivada);
   elemento.classList.toggle('active', actual);
-  const boton = document.createElement('button');
+  const boton = documento.createElement('button');
   boton.className = 'page-link';
   boton.type = 'button';
   boton.textContent = String(texto);
@@ -69,19 +70,20 @@ function crearControl(texto, pagina, { desactivada = false, actual = false } = {
  * pintarControles(document.querySelector('#paginacion'), pagina, totalPaginas);
  */
 export function pintarControles(contenedor, pagina, total) {
-  const teniaFoco = contenedor.contains(document.activeElement);
+  const documento = contenedor.ownerDocument;
+  const teniaFoco = contenedor.contains(documento.activeElement);
   if (total <= 1) {
     contenedor.replaceChildren();
     contenedor.hidden = true;
     return;
   }
-  const lista = document.createElement('ul');
+  const lista = documento.createElement('ul');
   lista.className = 'pagination';
-  lista.append(crearControl('Anterior', pagina - 1, { desactivada: pagina <= 1 }));
+  lista.append(crearControl(documento, 'Anterior', pagina - 1, { desactivada: pagina <= 1 }));
   for (let numero = 1; numero <= total; numero += 1) {
-    lista.append(crearControl(numero, numero, { actual: numero === pagina }));
+    lista.append(crearControl(documento, numero, numero, { actual: numero === pagina }));
   }
-  lista.append(crearControl('Siguiente', pagina + 1, { desactivada: pagina >= total }));
+  lista.append(crearControl(documento, 'Siguiente', pagina + 1, { desactivada: pagina >= total }));
   contenedor.replaceChildren(lista);
   contenedor.hidden = false;
   if (teniaFoco) {

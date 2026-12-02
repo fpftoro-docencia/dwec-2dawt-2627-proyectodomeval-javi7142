@@ -114,13 +114,14 @@ export async function elegirOpcion(page, grupo, opcion) {
 
 /**
  * Elige una foto de la galería de la ficha por su número. El botón de opción de cada foto está
- * oculto dentro de su etiqueta, así que se pulsa la etiqueta (la foto).
+ * oculto (`visually-hidden`) dentro de su etiqueta, que es la foto: se marca buscándolo por su
+ * nombre accesible, y `force` evita que Playwright espere a verlo, porque encima está la imagen.
  * @param {import('@playwright/test').Page} page
  * @param {number} numero El número de la foto, desde 1 (`Foto 3 de 9`).
  */
 export async function elegirFoto(page, numero) {
   const radio = page.getByRole('radio', { name: new RegExp(`^Foto ${numero} de `) });
-  await page.locator('label', { has: radio }).click();
+  await radio.check({ force: true });
   await expect(radio).toBeChecked();
 }
 
@@ -170,7 +171,7 @@ export async function darDeAlta(page, animal = ANIMAL_PRUEBA) {
   // Antes de rellenar, se espera a que el JS prepare la ficha (pone el `max` de hoy en la fecha de
   // ingreso en la misma pasada que los oyentes): en la web desplegada los módulos tardan más y, si se
   // rellena antes, la ficha no llega a guardarse
-  await expect(page.locator('#ingreso')).toHaveAttribute('max', /^\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByLabel('Fecha de ingreso *')).toHaveAttribute('max', /^\d{4}-\d{2}-\d{2}$/);
   await rellenarFicha(page, animal);
   await guardarFicha(page);
 }

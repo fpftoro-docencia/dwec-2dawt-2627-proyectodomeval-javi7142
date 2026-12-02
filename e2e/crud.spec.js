@@ -35,7 +35,10 @@ test.describe('CRUD de animales', () => {
     await expect(tarjeta.getByText('Perro, macho. 12,5 kg')).toBeVisible();
     await expect(tarjeta.getByText('Disponible', { exact: true })).toBeVisible();
     await expect(tarjeta.getByText('1 de 3 vacunas')).toBeVisible();
-    await expect(tarjeta.locator('img.animal__foto')).toHaveAttribute('src', /perro-3\.webp$/);
+    // El retrato es un botón con el nombre y el estado; la foto elegida se comprueba al editar
+    await expect(
+      tarjeta.getByRole('button', { name: `Ver a ${nombre}, disponible` }),
+    ).toBeVisible();
 
     await page.reload();
 

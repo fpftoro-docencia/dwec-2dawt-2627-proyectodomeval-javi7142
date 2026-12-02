@@ -281,7 +281,7 @@ iniciarListado(document, {
 |-------------|-----------|-----------------------------|
 | `almacenSesion` | `sessionStorage` | `new AlmacenFalso()` con una sesión escrita a mano (o sin ella) |
 | `almacenUsuarios`, `almacenAnimales` | `localStorage` | `new AlmacenFalso()` con usuarios o animales inventados |
-| `navegar` | `location.replace(pagina)` (en el registro, `location.assign`) | `vi.fn()`: el test comprueba a qué página iría sin salir de ella |
+| `navegar` | `location.replace(pagina)` | `vi.fn()`: el test comprueba a qué página iría sin salir de ella |
 | `direccion` (listado y usuarios) | `location.search` y `history.replaceState` | Un objeto con `leer` y `guardar` hechos con `vi.fn()` que recuerda la última consulta |
 | `busqueda` (ficha) | `location.search` | La cadena `'?id=a1'` |
 | `hoy` (ficha) | La fecha del equipo (`fechaDeHoy()`) | Una fecha fija, para que el `max` de las fechas no dependa del día en que se pasan los tests |
@@ -974,6 +974,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `evidencia-retenida` | Evidencia: versión retenida por Vercel | [#88](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/88) |
 | `readme-completo` | Todas las secciones del README completas, con la sesión del depurador | [#89](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/89) |
 | `cierre-sprint-3` | Cierre del sprint 3: blog, reflexión, Release y *tag* `v1.0` | [#90](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/90) |
+| `repaso-rubrica` | Repaso final con la rúbrica: E2E solo por rol y etiqueta, `replace` en el registro y documento del contenedor | [#91](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/91) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
