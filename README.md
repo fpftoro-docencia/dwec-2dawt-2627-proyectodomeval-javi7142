@@ -362,13 +362,22 @@ En resumen: nada se fusiona sin pasar las comprobaciones de la *pull request*, y
 | Evidencia | Enlace | Captura |
 |-----------|--------|---------|
 | *Pull request* con su vista previa y `E2E desplegado` | [#81](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/81), vista previa <https://huellas-protectora-git-e2e-desplegado-javi-f73d.vercel.app> | [`img/pr-comprobaciones.png`](img/pr-comprobaciones.png) |
-| Versión retenida por Vercel | <!-- enlace a la ejecución en rojo --> | `img/vercel-retenido.png` |
+| Versión retenida por Vercel | [Ejecución en rojo en `main`](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/actions/runs/46913992675) (PR [#86](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/86), deshecha en la [#87](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/87)) | [`img/vercel-retenido.png`](img/vercel-retenido.png) |
 | Release `v1.0` | <!-- enlace a la Release --> | — |
 
 ![Comprobaciones de la pull request 81: E2E desplegado, Calidad, Tests, E2E y los dos de Vercel en verde, con el comentario de Vercel que enlaza la vista previa](img/pr-comprobaciones.png)
 
 <!-- Qué rompiste a propósito para la versión retenida, qué viste en Vercel y cómo comprobaste que la
      web seguía con la versión anterior. -->
+
+**La versión retenida.** Para comprobar que Vercel no publica lo que no pasa las comprobaciones, rompí a propósito la prueba E2E que cierra la sesión y vuelve a entrar: en `e2e/sesion.spec.js` cambié el saludo que espera, «Hola de nuevo, …», por «Hola otra vez, …», que la web no dice. La web no cambió, solo la prueba. Lo subí en la *pull request* [#86](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/86), que ya salió con `E2E` y `E2E desplegado` en rojo, y la fusioné así a propósito.
+
+- En `main` (`a4cad49`), la [integración continua](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/actions/runs/46913992675) pasó `Calidad` y `Tests` y falló en `E2E`; `E2E desplegado` también falló contra la versión que Vercel había construido.
+- En Vercel, ese despliegue quedó como «Checks Failed» y «Production · Staged»: construido, pero sin publicar (captura de abajo).
+- La web siguió con la versión anterior: el resumen del proyecto en Vercel seguía mostrando como despliegue de producción el de la PR 85 (`c2e504d`).
+- Después lo deshice con la [#87](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/87) (un `git revert` del commit). En su primera pasada, `E2E desplegado` encontró otra carrera como la de la edición, ahora al dar de alta (la prueba rellenaba la ficha antes de que el JavaScript la preparase), y la arreglé en la misma PR. Con todo en verde, `main` (`607265f`) volvió a pasar las cuatro comprobaciones y Vercel publicó la versión nueva.
+
+![Despliegue de producción retenido en Vercel: Checks Failed, Production Staged, con E2E y E2E desplegado en rojo y Calidad y Tests en verde](img/vercel-retenido.png)
 
 ## Organización del trabajo
 
@@ -502,6 +511,7 @@ Una tarea pasa a «Hecho» en Trello solo cuando cumple **todas** estas condicio
 | `revision-visual` | Revisión visual final frente a la demo y auditoría de accesibilidad | [#85](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/85) |
 | `version-retenida` | Rompe a propósito una prueba E2E para ver la versión retenida (fusionada en rojo) | [#86](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/86) |
 | `deshace-version-retenida` | Deshace la rotura y todo vuelve a verde | [#87](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/87) |
+| `evidencia-retenida` | Evidencia: versión retenida por Vercel | [#88](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-javi7142/pull/88) |
 
 **Integración con *merge*.** Cada rama llega a `main` con una *pull request* fusionada con *merge*, no con *rebase*:
 
