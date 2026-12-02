@@ -40,7 +40,7 @@ import { normalizarNombre } from './usuarios.js';
  * @typedef {object} Vacuna
  * @property {'rabia' | 'polivalente' | 'triple-felina' | 'leucemia-felina' | 'mixomatosis' | 'otra'} tipo
  *   Qué vacuna es: el `value` elegido en la lista de la vacuna.
- * @property {string} fecha Cuándo se puso, como `AAAA-MM-DD`. No es futura ni anterior al ingreso.
+ * @property {string} fecha Cuándo se puso, como `AAAA-MM-DD`. No es futura (sí puede ser anterior al ingreso).
  */
 
 /**
@@ -68,7 +68,7 @@ import { normalizarNombre } from './usuarios.js';
  *   adoptado.
  * @property {boolean} esterilizado Si está esterilizado.
  * @property {?string} fechaEsterilizacion Fecha de la esterilización, como `AAAA-MM-DD`, o `null`
- *   si no está esterilizado. No es futura ni anterior al ingreso.
+ *   si no está esterilizado. No es futura (sí puede ser anterior al ingreso).
  * @property {?Adopcion} adopcion Quién lo ha adoptado, solo si `estado` es `'adoptado'`; si no,
  *   `null`.
  * @property {Vacuna[]} vacunas Sus vacunas, de 0 a 3, en el orden de la ficha.

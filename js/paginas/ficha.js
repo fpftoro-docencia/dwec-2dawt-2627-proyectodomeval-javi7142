@@ -32,40 +32,35 @@ export const FICHA_NO_ENCONTRADA =
 const SUBTITULO_EDICION = 'Cambia lo que necesites: la cartilla se actualiza sola.';
 
 /**
- * Crea la regla de una fecha que depende del ingreso, para `iniciarValidacion`: no puede ser
- * futura (pasar del `max` del campo, que es hoy) ni anterior a la fecha de ingreso. Las fechas
- * `AAAA-MM-DD` se pueden comparar como texto. Si aún no hay ingreso, solo se mira que no sea futura.
+ * Crea la regla de una fecha que no puede ser futura, para `iniciarValidacion`: no puede pasar del
+ * `max` del campo, que es hoy. Las fechas `AAAA-MM-DD` se pueden comparar como texto. Sí puede ser
+ * anterior al ingreso: muchos animales llegan a la protectora ya vacunados o esterilizados.
  * @param {string} mensaje El error de esa fecha.
  * @returns {module:componentes/validacion-formulario~ReglaExtra}
  * @example
- * const regla = reglaFechaTrasIngreso('La esterilización no puede ser futura ni anterior al ingreso.');
+ * const regla = reglaFechaNoFutura('La esterilización no puede ser una fecha futura.');
  */
-function reglaFechaTrasIngreso(mensaje) {
-  return (valor, campo, formulario) => {
-    const ingreso = formulario.elements.ingreso.value;
-    const futura = campo.max !== '' && valor > campo.max;
-    return futura || (ingreso !== '' && valor < ingreso) ? mensaje : '';
-  };
+function reglaFechaNoFutura(mensaje) {
+  return (valor, campo) => (campo.max !== '' && valor > campo.max ? mensaje : '');
 }
 
 /** El error de la fecha de esterilización (tabla «La entidad» del README). */
-const ESTERILIZACION_MAL = 'La esterilización no puede ser futura ni anterior al ingreso.';
+const ESTERILIZACION_MAL = 'La esterilización no puede ser una fecha futura.';
 
 /** El error de la fecha de una vacuna (tabla «La entidad» del README). */
-const VACUNA_MAL = 'La fecha de la vacuna no puede ser futura ni anterior al ingreso.';
+const VACUNA_MAL = 'La fecha de la vacuna no puede ser futura.';
 
 /** El error del peso (tabla «La entidad» del README). */
 const PESO_MAL = 'El peso debe estar entre 0,1 y 100 kg, con un decimal como mucho.';
 
 /**
- * Las reglas de la ficha que dependen de otro campo, por el `name` de sus campos: la fecha de
- * esterilización y las de las vacunas (también las que se añadan después) no pueden ser anteriores
- * al ingreso. Al cambiar el ingreso, el componente vuelve a mirarlas.
+ * Las reglas extra de la ficha, por el `name` de sus campos: la fecha de esterilización y las de
+ * las vacunas (también las que se añadan después) no pueden ser futuras.
  * @type {Object<string, module:componentes/validacion-formulario~ReglaExtra>}
  */
 const REGLAS_FICHA = {
-  fechaEsterilizacion: reglaFechaTrasIngreso(ESTERILIZACION_MAL),
-  vacunaFecha: reglaFechaTrasIngreso(VACUNA_MAL),
+  fechaEsterilizacion: reglaFechaNoFutura(ESTERILIZACION_MAL),
+  vacunaFecha: reglaFechaNoFutura(VACUNA_MAL),
 };
 
 /**
@@ -129,7 +124,7 @@ function marcarEnvio(formulario, enviando) {
  * listado con un aviso de error, sin llegar a enseñar la página.
  *
  * Los campos se validan en tiempo real con `iniciarValidacion` (también las vacunas que se añadan
- * y, con `REGLAS_FICHA`, las fechas que no pueden ser anteriores al ingreso), con los textos de
+ * y, con `REGLAS_FICHA`, las fechas que no pueden ser futuras), con los textos de
  * `MENSAJES_FICHA`; al ocultar un bloque condicional, sus campos pierden el error. Al enviar, si
  * todo es válido, lee el formulario con `FormData` y lo normaliza con `normalizarAnimal`; después da de
  * alta el animal o, si se está editando, sustituye sus datos (conserva su `id`, así que no se
