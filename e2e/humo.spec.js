@@ -24,10 +24,9 @@ test.describe('Prueba de humo', () => {
   test('la página de inicio muestra el formulario de inicio de sesión', async ({ page }) => {
     await page.goto(INICIO);
 
-    const formulario = page.locator('#formulario-acceso');
-    await expect(formulario).toBeVisible();
-    await expect(formulario.getByLabel('Usuario', { exact: true })).toBeVisible();
-    await expect(formulario.getByLabel('Contraseña', { exact: true })).toBeVisible();
-    await expect(formulario.getByRole('button', { name: 'Entrar' })).toBeVisible();
+    // El formulario se reconoce por lo que ve el usuario: sus dos campos y su botón
+    await expect(page.getByLabel('Usuario', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
   });
 });
