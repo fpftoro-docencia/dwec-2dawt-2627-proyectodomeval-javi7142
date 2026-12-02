@@ -1967,11 +1967,12 @@ input[type='number']::-webkit-inner-spin-button {
   text-align: left;
 }
 
+/* En dos columnas estrechas (móvil de 320 a 360 px) el texto puede partirse en dos líneas: en una
+   sola, «8 caracteres o más» se metía debajo del requisito de al lado */
 .requisitos li {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  white-space: nowrap;
   transition: color var(--rapido) ease;
 }
 
@@ -2011,6 +2012,10 @@ input[type='number']::-webkit-inner-spin-button {
   .requisitos {
     grid-template-columns: repeat(4, auto);
     justify-content: space-between;
+  }
+
+  .requisitos li {
+    white-space: nowrap;
   }
 }
 
