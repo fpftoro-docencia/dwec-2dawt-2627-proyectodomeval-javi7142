@@ -46,8 +46,7 @@ export function nombresSinVacunas(animales) {
  * textoResumen(9); // 'Ahora mismo cuidas de 9 animales.'
  */
 export function textoResumen(cantidad) {
-  // return `Ahora mismo cuidas de ${cantidad} ${cantidad === 1 ? 'animal' : 'animales'}.`;
-  return `Tienes animales a tu cargo ${cantidad} ${cantidad === 1 ? 'animal' : 'animales'}.`;
+  return `Ahora mismo cuidas de ${cantidad} ${cantidad === 1 ? 'animal' : 'animales'}.`;
 }
 
 /**
