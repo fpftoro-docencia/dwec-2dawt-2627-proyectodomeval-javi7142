@@ -1,0 +1,66 @@
+# Pruebas contra lo desplegado: los recorridos E2E se pasan contra la web que ha construido Vercel, no
+# contra un servidor local. Vercel avisa a GitHub de dos maneras y cada una sirve para un caso:
+# - deployment_status: cuando termina la vista previa de una pull request (el trabajo queda en la PR);
+# - repository_dispatch con vercel.deployment.ready: cuando la versión de producción está construida
+#   pero todavía sin publicar. deployment_status de producción llega después de publicar, y Vercel no
+#   publica hasta que pasa este trabajo (es un Deployment Check): sin este aviso se esperarían el uno
+#   al otro para siempre.
+name: Despliegue
+
+on:
+  deployment_status:
+  repository_dispatch:
+    types: ['vercel.deployment.ready']
+
+# Solo hace falta leer el código
+permissions:
+  contents: read
+
+jobs:
+  e2e-desplegado:
+    name: E2E desplegado
+    # Vista previa terminada bien, o versión de producción lista para probar antes de publicarla
+    if: >-
+      (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success') ||
+      (github.event_name == 'repository_dispatch' && github.event.client_payload.environment == 'production')
+    runs-on: ubuntu-latest
+    env:
+      # La dirección de lo desplegado, según por dónde haya llegado el aviso
+      DIRECCION: ${{ github.event.deployment_status.environment_url || github.event.client_payload.url }}
+    steps:
+      # Con repository_dispatch, GitHub usa el último commit de main: se descarga el que se ha desplegado
+      - name: Descargar el código desplegado
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.client_payload.git.sha || github.sha }}
+
+      - name: Instalar Node.js 24 con la caché de npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar las dependencias exactas de package-lock.json
+        run: npm ci
+
+      - name: Instalar Chromium y las librerías que necesita
+        run: npx playwright install --with-deps chromium
+
+      # Con BASE_URL, playwright.config.js no arranca ningún servidor: prueba la web desplegada. La
+      # dirección de repository_dispatch puede llegar sin «https://», así que se añade si falta
+      - name: Pasar las pruebas de extremo a extremo contra el despliegue
+        run: |
+          case "$DIRECCION" in
+            http*) BASE_URL="$DIRECCION" ;;
+            *) BASE_URL="https://$DIRECCION" ;;
+          esac
+          echo "Probando $BASE_URL"
+          BASE_URL="$BASE_URL" npm run e2e
+
+      - name: Subir el informe de Playwright si algo ha fallado
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-desplegado
+          path: playwright-report/
+          if-no-files-found: ignore

@@ -1,0 +1,99 @@
+# Publicación de una versión: al subir un tag que empieza por «v» (v0.9, v1.0…) se comprueba el
+# código, se pasa la prueba de humo contra la web publicada y se crea la Release con la web en un zip.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+# Crear la Release escribe en el repositorio
+permissions:
+  contents: write
+
+# La dirección de producción no es un secreto: es la web pública
+env:
+  URL_PRODUCCION: https://huellas-protectora-zeta.vercel.app
+
+jobs:
+  comprobar:
+    name: Comprobar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código del tag
+        uses: actions/checkout@v7
+
+      - name: Instalar Node.js 24 con la caché de npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar las dependencias exactas de package-lock.json
+        run: npm ci
+
+      - name: Revisar el código con ESLint
+        run: npm run lint
+
+      - name: Revisar el formato con Prettier
+        run: npm run format:check
+
+      - name: Pasar los tests
+        run: npm test
+
+  humo:
+    name: Humo
+    # Si el código no pasa las comprobaciones, no se prueba la web
+    needs: comprobar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código del tag
+        uses: actions/checkout@v7
+
+      - name: Instalar Node.js 24 con la caché de npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar las dependencias exactas de package-lock.json
+        run: npm ci
+
+      - name: Instalar Chromium y las librerías que necesita
+        run: npx playwright install --with-deps chromium
+
+      # Con BASE_URL, playwright.config.js no arranca ningún servidor: prueba la web publicada
+      - name: Pasar la prueba de humo contra la web publicada
+        run: npx playwright test e2e/humo.spec.js
+        env:
+          BASE_URL: ${{ env.URL_PRODUCCION }}
+
+  release:
+    name: Release
+    # Solo se publica la versión si la web publicada está viva
+    needs: humo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código del tag
+        uses: actions/checkout@v7
+
+      - name: Instalar Node.js 24 con la caché de npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar las dependencias exactas de package-lock.json
+        run: npm ci
+
+      - name: Construir la web en dist/
+        run: npm run build
+
+      # github.ref_name es el nombre del tag: con v1.0 sale v1.0.zip, con la web lista para servir
+      - name: Comprimir dist/ con el nombre de la versión
+        run: cd dist && zip -r "../${{ github.ref_name }}.zip" .
+
+      # gh usa el token que GitHub crea para esta ejecución: no hay que guardar ningún secreto
+      - name: Crear la Release con las notas de los commits y el zip
+        run: gh release create "${{ github.ref_name }}" "${{ github.ref_name }}.zip" --title "${{ github.ref_name }}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
